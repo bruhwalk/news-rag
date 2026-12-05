@@ -13,7 +13,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
-INDEX = Path("data/index/news-mvp-e5.sqlite3")
+INDEX = Path("data/index/news-mvp.sqlite3")
 TELEGRAM = Path("data/processed/telegram/news.jsonl")
 TRADE = Path("data/processed/trade_news/news.jsonl")
 WEB_CHUNK_CHARS = 1400
@@ -38,6 +38,12 @@ TRADE_TEMPLATES = {
     "8cbffa9dd1eceacf213b2a09063b47b31f242ff7a9f1ddd6b9d48f46deb8148e",
 }
 EMBEDDERS = {
+    "bge-m3": (
+        "BAAI/bge-m3",
+        "5617a9f61b028005a4858fdac845db406aefb181",
+        "",
+        "",
+    ),
     "e5-small": (
         "intfloat/multilingual-e5-small",
         "614241f622f53c4eeff9890bdc4f31cfecc418b3",
@@ -274,7 +280,8 @@ def index_corpus(db, corpus, files, cutoff, tokenizers=()):
             counts["after_cutoff_or_unknown"] += skipped
     db.execute("""
         INSERT INTO observations
-        SELECT corpus, observed_at, available_at FROM incoming WHERE observed_at IS NOT NULL
+        SELECT corpus, observed_at, available_at, source
+        FROM incoming WHERE observed_at IS NOT NULL
     """)
     rows = db.execute(
         """
@@ -371,7 +378,15 @@ def index_corpus(db, corpus, files, cutoff, tokenizers=()):
 
 
 def build_index(
-    index, telegram, trade, *, as_of=None, telegram_updates=(), trade_updates=(), tokenizers=()
+    index,
+    telegram,
+    trade,
+    *,
+    as_of=None,
+    telegram_updates=(),
+    trade_updates=(),
+    tokenizers=(),
+    source_updates=(),
 ):
     cutoff = utc_timestamp(as_of)
     index.parent.mkdir(parents=True, exist_ok=True)
@@ -398,7 +413,8 @@ def build_index(
                 ) WITHOUT ROWID;
                 CREATE INDEX document_timeline ON documents(id, observed_at);
                 CREATE TABLE observations (
-                    corpus TEXT NOT NULL, observed_at TEXT NOT NULL, available_at TEXT NOT NULL
+                    corpus TEXT NOT NULL, observed_at TEXT NOT NULL, available_at TEXT NOT NULL,
+                    source TEXT NOT NULL
                 );
                 CREATE INDEX observation_timeline ON observations(corpus, available_at);
                 CREATE TABLE chunks (
@@ -416,6 +432,19 @@ def build_index(
                 ),
                 "trade": index_corpus(db, "trade", (trade, *trade_updates), cutoff, tokenizers),
             }
+            source_reports = []
+            for report in source_updates:
+                data = report.read_bytes()
+                source_reports.append(hashlib.sha256(data).hexdigest())
+                for entry in json.loads(data)["sources"]:
+                    observed = utc_timestamp(entry["observed_at"])
+                    if not observed or entry["corpus"] not in corpora or not entry["source"]:
+                        raise ValueError(f"Некорректная отметка обновления в {report}")
+                    if cutoff is None or observed <= cutoff:
+                        db.execute(
+                            "INSERT INTO observations VALUES (?, ?, ?, ?)",
+                            (entry["corpus"], observed, observed, entry["source"]),
+                        )
             size = sum(item["counts"].get("chunks", 0) for item in corpora.values())
             if not size and cutoff is None:
                 raise ValueError("В обоих источниках нет подходящих фрагментов.")
@@ -426,6 +455,8 @@ def build_index(
                 "format": 2,
                 "build_as_of": cutoff,
                 "availability_policy": "first-version-by-publication-v2",
+                "source_freshness": 1,
+                "source_reports": source_reports,
                 "web_chunk_chars": WEB_CHUNK_CHARS,
                 "chunks": size,
                 "corpora": corpora,
@@ -447,7 +478,9 @@ def snapshot(db):
     return json.loads(db.execute("SELECT metadata FROM snapshot").fetchone()[0])
 
 
-def time_filter(info, as_of, publication_from, publication_to, corpus, forwarded_from=None):
+def time_filter(
+    info, as_of, publication_from, publication_to, corpus, forwarded_from=None, sources=None
+):
     cutoff, lower, upper = map(utc_timestamp, (as_of, publication_from, publication_to))
     earliest_forward = utc_timestamp(forwarded_from)
     if lower is not None and upper is not None and lower >= upper:
@@ -489,6 +522,11 @@ def time_filter(info, as_of, publication_from, publication_to, corpus, forwarded
         if value is not None:
             conditions.append(clause)
             params.append(value)
+    if sources is not None:
+        sources = list(sources)
+        slots = ", ".join("?" for _ in sources)
+        conditions.append(f"d.source IN ({slots})" if sources else "0")
+        params.extend(sources)
     return " AND ".join(conditions) or "1", params
 
 
@@ -530,6 +568,48 @@ def joins(info):
     return f"chunks c JOIN documents d ON d.{key} = c.{key}"
 
 
+def source_coverage(db, as_of):
+    """Keep the observation watermark separate for every channel or web source."""
+    info = snapshot(db)
+    if info.get("source_freshness") != 1:
+        raise ValueError("Пересоберите индекс с поддержкой свежести по источникам.")
+    cutoff = utc_timestamp(as_of)
+    predicate, params = time_filter(info, as_of, None, None, None)
+    published = dict(
+        db.execute(
+            f"SELECT d.source, MAX(d.published_at) FROM documents d "
+            f"WHERE {predicate} GROUP BY d.source",
+            params,
+        )
+    )
+    rows = db.execute(
+        """
+        SELECT source, corpus, MAX(CASE WHEN ? IS NULL OR observed_at <= ?
+                                      THEN observed_at END) AS observed_at
+        FROM observations GROUP BY source, corpus
+        """,
+        (cutoff, cutoff),
+    )
+    result = {
+        row["source"]: {
+            "corpus": row["corpus"],
+            "observed_at": row["observed_at"],
+            "published_at": published.get(row["source"]),
+        }
+        for row in rows
+    }
+    for row in db.execute("SELECT DISTINCT source, corpus FROM documents"):
+        result.setdefault(
+            row["source"],
+            {
+                "corpus": row["corpus"],
+                "observed_at": None,
+                "published_at": published.get(row["source"]),
+            },
+        )
+    return result
+
+
 def eligible_hits(
     db,
     chunk_ids,
@@ -539,13 +619,14 @@ def eligible_hits(
     publication_to=None,
     corpus=None,
     forwarded_from=None,
+    sources=None,
 ):
     ids = list(chunk_ids)
     if not ids:
         return []
     info = snapshot(db)
     predicate, params = time_filter(
-        info, as_of, publication_from, publication_to, corpus, forwarded_from
+        info, as_of, publication_from, publication_to, corpus, forwarded_from, sources
     )
     version = (
         "d.version_id, d.forwarded_at"
@@ -617,6 +698,8 @@ def load_chunk_tokenizers():
 
     tokenizers = []
     for embedder in EMBEDDERS:
+        if not embedder.startswith("e5-"):
+            continue
         spec = model_spec(embedder)
         args = (spec["model"], "tokenizer.json")
         revision = spec["revision"]
@@ -674,7 +757,9 @@ def build_vectors(index, embedder, batch_size, device):
             shape=(info["chunks"], model.get_embedding_dimension()),
         )
         rows = db.execute("SELECT chunk_id, text FROM chunks ORDER BY chunk_id")
-        limit = min(model.max_seq_length, info.get("e5_max_tokens", model.max_seq_length))
+        limit = model.max_seq_length
+        if embedder.startswith("e5-"):
+            limit = min(limit, info.get("e5_max_tokens", limit))
         truncated = written = 0
         while batch := rows.fetchmany(batch_size):
             texts = [spec["passage_prefix"] + row["text"] for row in batch]
@@ -686,7 +771,7 @@ def build_vectors(index, embedder, batch_size, device):
                 for row, length in zip(batch, lengths, strict=True)
                 if length > limit
             ]
-            if oversized and "e5_max_tokens" in info:
+            if oversized:
                 raise ValueError(
                     f"Фрагмент {oversized[0]} превышает лимит {limit} токенов {embedder}."
                 )
@@ -750,12 +835,13 @@ def search(
     publication_from=None,
     publication_to=None,
     forwarded_from=None,
+    sources=None,
 ):
     if not question.strip() or top < 1:
         raise ValueError("Введите непустой вопрос и положительное число результатов.")
     info = snapshot(db)
     predicate, params = time_filter(
-        info, as_of, publication_from, publication_to, corpus, forwarded_from
+        info, as_of, publication_from, publication_to, corpus, forwarded_from, sources
     )
     if mode == "bm25":
         ranking = bm25(db, question, top, info, predicate, params)
@@ -787,5 +873,6 @@ def search(
         publication_to=publication_to,
         corpus=corpus,
         forwarded_from=forwarded_from,
+        sources=sources,
     )
     return [dict(hit, score=ranking[hit["chunk_id"]]) for hit in hits]

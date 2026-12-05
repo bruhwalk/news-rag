@@ -3,6 +3,7 @@
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import sqlite3
@@ -26,7 +27,7 @@ from pydantic import (
     model_validator,
 )
 
-from .llm import DEFAULT_MODEL, MAX_OUTPUT_TOKENS, Proxy, ProxyError, load_settings
+from .llm import DEFAULT_MODEL, MAX_OUTPUT_TOKENS, ChatClient, LLMError, load_settings
 from .retrieval import (
     EMBEDDERS,
     INDEX,
@@ -36,6 +37,7 @@ from .retrieval import (
     open_index,
     search,
     snapshot,
+    source_coverage,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -50,15 +52,23 @@ CURRENT_FX_QUOTE = re.compile(
     re.IGNORECASE,
 )
 KNOWLEDGE_DATE = re.compile(r"\b(?:было известно|знали|была известна)\b.*\b(?:на|к|до)\b", re.I)
+HISTORICAL_PERIOD = re.compile(
+    r"\b20\d{2}\b|\b(?:в прошлом|год назад|месяц назад|раньше|тогда)\b|"
+    r"\b(?:в|за|на|к|до)\s+(?:январ\w*|феврал\w*|март\w*|апрел\w*|ма[ейя]|"
+    r"июн\w*|июл\w*|август\w*|сентябр\w*|октябр\w*|ноябр\w*|декабр\w*)\b",
+    re.I,
+)
 LINK = re.compile(r"(?:\b(?:https?://|www\.|t\.me/)|\]\()", re.I)
 CONTACT = re.compile(
     r"[\w.+-]+@[\w.-]+\.[A-Za-zА-Яа-я]{2,}|"
     r"(?<!\w)\+\d{1,3}[ \t-]*(?:\(\d{2,4}\)|\d{2,4})(?:[ \t-]*\d){6,10}(?!\d)",
     re.I,
 )
-RERANK_MODEL = "BAAI/bge-reranker-v2-m3"
-RERANK_REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
-MAX_LAG = timedelta(days=2)
+RERANKERS = {
+    "qwen3-0.6b": ("Qwen/Qwen3-Reranker-0.6B", "e61197ed45024b0ed8a2d74b80b4d909f1255473"),
+    "bge-m3": ("BAAI/bge-reranker-v2-m3", "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"),
+}
+MAX_LAG = timedelta(hours=24)
 RECENT_WINDOW = timedelta(days=30)
 
 
@@ -199,27 +209,36 @@ def freshness_order(hits, as_of):
     return [hit for _, hit in sorted(enumerate(hits, 1), key=score, reverse=True)]
 
 
-@lru_cache(maxsize=1)
-def cross_encoder():
+@lru_cache(maxsize=2)
+def cross_encoder(name="qwen3-0.6b"):
     from sentence_transformers import CrossEncoder
 
+    model, revision = RERANKERS[name]
     options = {
-        "revision": RERANK_REVISION,
+        "revision": revision,
         "trust_remote_code": False,
         "model_kwargs": {"use_safetensors": True},
     }
     try:
-        return CrossEncoder(RERANK_MODEL, local_files_only=True, **options)
+        return CrossEncoder(model, local_files_only=True, **options)
     except OSError:
-        return CrossEncoder(RERANK_MODEL, **options)
+        return CrossEncoder(model, **options)
 
 
-def rerank_bge(question, hits):
-    scores = cross_encoder().predict(
+def rerank(question, hits, name):
+    scores = cross_encoder(name).predict(
         [(question, hit["text"]) for hit in hits], show_progress_bar=False
     )
     ranked = sorted(zip(scores, hits, strict=True), key=lambda pair: -float(pair[0]))
     return [hit for _, hit in ranked]
+
+
+def rerank_bge(question, hits):
+    return rerank(question, hits, "bge-m3")
+
+
+def rerank_qwen(question, hits):
+    return rerank(question, hits, "qwen3-0.6b")
 
 
 class RAG:
@@ -227,7 +246,7 @@ class RAG:
         self,
         index: Path,
         mode="bm25",
-        embedder="e5-small",
+        embedder="bge-m3",
         model=DEFAULT_MODEL,
         timeout=30.0,
         *,
@@ -237,13 +256,23 @@ class RAG:
         context_size=8,
         context_chars=17000,
         prompt: str | None = None,
+        max_lag_hours=24,
+        recent_window_days=30,
     ):
         if mode not in {"bm25", "dense", "hybrid"} or embedder not in EMBEDDERS:
             raise ValueError("Неизвестный режим поиска или эмбеддер.")
         if not (0 < timeout <= 300 and 0 < context_size <= candidates and context_chars > 0):
             raise ValueError("Некорректный бюджет RAG.")
+        if not all(
+            math.isfinite(value) and value > 0 for value in (max_lag_hours, recent_window_days)
+        ):
+            raise ValueError(
+                "Окно актуальности и допустимое отставание должны быть положительными."
+            )
         self.index, self.mode, self.embedder = index, mode, embedder
-        self.generator = generator if generator is not None else Proxy(model)
+        self.generator = generator if generator is not None else ChatClient(model)
+        self.max_lag = timedelta(hours=max_lag_hours)
+        self.recent_window = timedelta(days=recent_window_days)
         self.model, self.timeout, self.reranker = model, timeout, reranker
         self.candidates, self.context_size, self.context_chars = (
             candidates,
@@ -262,25 +291,28 @@ class RAG:
     @classmethod
     def from_env(cls):
         load_settings()
-        reranker = os.getenv("NEWS_RAG_RERANKER", "bge-m3")
-        if reranker not in {"off", "bge-m3"}:
-            raise ValueError("NEWS_RAG_RERANKER: используйте off или bge-m3.")
+        reranker = os.getenv("NEWS_RAG_RERANKER", "qwen3-0.6b")
+        if reranker not in {"off", *RERANKERS}:
+            raise ValueError("NEWS_RAG_RERANKER: используйте off, qwen3-0.6b или bge-m3.")
         return cls(
             Path(os.getenv("NEWS_RAG_INDEX", str(INDEX))),
             mode=os.getenv("NEWS_RAG_RETRIEVAL", "hybrid"),
-            embedder=os.getenv("NEWS_RAG_EMBEDDER", "e5-small"),
+            embedder=os.getenv("NEWS_RAG_EMBEDDER", "bge-m3"),
             model=os.getenv("NEWS_RAG_MODEL", DEFAULT_MODEL),
             timeout=float(os.getenv("NEWS_RAG_TIMEOUT", "30")),
-            reranker=rerank_bge if reranker == "bge-m3" else None,
+            reranker={"off": None, "bge-m3": rerank_bge, "qwen3-0.6b": rerank_qwen}[reranker],
+            max_lag_hours=float(os.getenv("NEWS_RAG_MAX_LAG_HOURS", "24")),
+            recent_window_days=float(os.getenv("NEWS_RAG_RECENT_WINDOW_DAYS", "30")),
         )
 
     def health(self):
         try:
-            with closing(open_index(self.index)) as db:
+            index = self.index.resolve()
+            with closing(open_index(index)) as db:
                 info = snapshot(db)
-                index_ready = info["format"] >= 2
+                index_ready = info["format"] >= 2 and info.get("source_freshness") == 1
                 if index_ready and self.mode != "bm25":
-                    check_vectors(self.index, info, self.embedder)
+                    check_vectors(index, info, self.embedder)
         except (OSError, sqlite3.Error, ValueError, KeyError, TypeError):
             index_ready = False
         model_configured = bool(getattr(self.generator, "ready", True))
@@ -312,6 +344,7 @@ class RAG:
         if candidate_ids is not None and context_ids is not None:
             raise ValueError("Зафиксируйте либо кандидатов, либо контекст.")
         start = monotonic()
+        index = self.index.resolve()
         request_id = uuid4().hex
         as_of = (request.as_of or datetime.now(UTC)).astimezone(UTC)
         current_quote = request.period is None and bool(
@@ -320,7 +353,11 @@ class RAG:
         latest = request.freshness == "latest" or (
             request.freshness != "off"
             and request.period is None
-            and (current_quote or bool(LATEST.search(request.question)))
+            and (
+                (request.as_of is None and not HISTORICAL_PERIOD.search(request.question))
+                or current_quote
+                or bool(LATEST.search(request.question))
+            )
         )
         trace = {
             "request_id": request_id,
@@ -330,7 +367,9 @@ class RAG:
             "embedder": self.embedder,
             "model": self.model,
             "prompt_sha256": self.prompt_sha256,
-            "reranker": RERANK_REVISION
+            "reranker": dict(zip(("model", "revision"), RERANKERS["qwen3-0.6b"], strict=True))
+            if self.reranker is rerank_qwen
+            else dict(zip(("model", "revision"), RERANKERS["bge-m3"], strict=True))
             if self.reranker is rerank_bge
             else (
                 getattr(self.reranker, "__name__", type(self.reranker).__name__)
@@ -341,7 +380,7 @@ class RAG:
             "context_limit": self.context_size,
             "context_chars": self.context_chars,
             "generation_params": {"temperature": 0, "max_output_tokens": MAX_OUTPUT_TOKENS}
-            if isinstance(self.generator, Proxy)
+            if isinstance(self.generator, ChatClient)
             else None,
         }
 
@@ -365,28 +404,38 @@ class RAG:
         def stop(status, message):
             return done({"status": status, "answer": message, "claims": [], "sources": []})
 
-        with self._index() as db:
+        with self._index(index) as db:
             info = snapshot(db)
             if snapshot_id is not None and info["id"] != snapshot_id:
                 raise ValueError("ID индекса не совпадает со снимком эксперимента.")
             if info.get("format", 1) < 2:
                 raise RAGError(503, "Для ответа пересоберите индекс с поддержкой версий.")
+            if info.get("source_freshness") != 1:
+                raise RAGError(503, "Пересоберите индекс для контроля свежести по источникам.")
             if info.get("build_as_of") and as_of < datetime.fromisoformat(info["build_as_of"]):
                 raise RAGError(422, "as_of раньше границы, на которую собран индекс.")
-            marks = coverage(db, as_of)
-            stale = not any(
-                row.get("observed_at")
-                and row.get("published_at")
-                and as_of - datetime.fromisoformat(row["observed_at"]) <= MAX_LAG
-                and as_of - datetime.fromisoformat(row["published_at"]) <= RECENT_WINDOW
-                for row in marks.values()
-            )
+            marks = source_coverage(db, as_of)
+            fresh_sources = []
+            for source, row in marks.items():
+                row["stale"] = not row["observed_at"] or (
+                    as_of - datetime.fromisoformat(row["observed_at"]) > self.max_lag
+                )
+                row["recent_publications"] = bool(row["published_at"]) and (
+                    as_of - datetime.fromisoformat(row["published_at"]) <= self.recent_window
+                )
+                if not row["stale"] and row["recent_publications"]:
+                    fresh_sources.append(source)
+            stale = not fresh_sources
             freshness = {
                 "mode": "latest" if latest else "archive",
                 "sources": marks,
+                "corpora": coverage(db, as_of),
+                "excluded_sources": [source for source in marks if source not in fresh_sources]
+                if latest
+                else [],
                 "stale": stale,
-                "window_days": RECENT_WINDOW.days if latest else None,
-                "max_lag_hours": int(MAX_LAG.total_seconds() / 3600),
+                "window_days": self.recent_window.total_seconds() / 86400 if latest else None,
+                "max_lag_hours": self.max_lag.total_seconds() / 3600,
                 "limitations": (
                     [
                         "Первый сохранённый текст считается доступным с публикации.",
@@ -419,14 +468,17 @@ class RAG:
             start_date = request.period.start if request.period else None
             end_date = request.period.end if request.period else None
             if latest:
-                start_date = max(start_date or as_of - RECENT_WINDOW, as_of - RECENT_WINDOW)
+                start_date = max(
+                    start_date or as_of - self.recent_window, as_of - self.recent_window
+                )
             if start_date and end_date and start_date >= end_date:
                 return stop("insufficient_evidence", "Период не пересекается с окном свежести.")
             filters = dict(
                 as_of=as_of,
                 publication_from=start_date,
                 publication_to=end_date,
-                forwarded_from=as_of - RECENT_WINDOW if latest else None,
+                forwarded_from=as_of - self.recent_window if latest else None,
+                sources=fresh_sources if latest else None,
             )
             fixed = candidate_ids if context_ids is None else context_ids
             if fixed is None:
@@ -436,7 +488,7 @@ class RAG:
                         request.question,
                         mode=self.mode,
                         top=self.candidates,
-                        index=self.index,
+                        index=index,
                         embedder=self.embedder,
                         **filters,
                     )
@@ -502,7 +554,7 @@ class RAG:
             raw, generation = self.generator.complete(self.prompt, payload, remaining())
             trace["generation"] = generation
             result = validate_answer(raw, context)
-        except ProxyError as error:
+        except LLMError as error:
             raise RAGError(error.status_code, str(error)) from None
         except (ValidationError, ValueError, TypeError):
             raise RAGError(
@@ -511,9 +563,9 @@ class RAG:
         return done(result)
 
     @contextmanager
-    def _index(self):
+    def _index(self, index=None):
         try:
-            with closing(open_index(self.index)) as db:
+            with closing(open_index(index or self.index)) as db:
                 yield db
         except (OSError, sqlite3.Error, ImportError, RuntimeError) as error:
             raise RAGError(503, "Индекс или обязательный компонент поиска недоступен.") from error

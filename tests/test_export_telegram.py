@@ -142,9 +142,31 @@ class ExportTests(unittest.IsolatedAsyncioTestCase):
         args = argparse.Namespace(
             channels=["example"], limit=1, since=NOW, until=NOW + timedelta(days=1)
         )
+        updates = []
         with patch("sys.stderr", new_callable=io.StringIO) as error:
-            await exporter.export(client, args, io.StringIO())
+            await exporter.export(client, args, io.StringIO(), source_updates=updates)
         self.assertIn("период может быть выгружен не полностью", error.getvalue())
+        self.assertEqual(updates, [])
+
+    async def test_empty_successful_channel_has_a_refresh_watermark(self):
+        async def history(*args, **kwargs):
+            if False:
+                yield
+
+        client = SimpleNamespace(
+            get_entity=AsyncMock(return_value=make_channel()),
+            iter_messages=Mock(side_effect=history),
+        )
+        args = argparse.Namespace(
+            channels=["example"], limit=None, since=NOW, until=NOW + timedelta(days=1)
+        )
+        updates = []
+        self.assertEqual(
+            await exporter.export(client, args, io.StringIO(), source_updates=updates), 0
+        )
+        self.assertEqual(updates[0]["source"], "tg:1234567890")
+        self.assertEqual(updates[0]["corpus"], "telegram")
+        self.assertGreaterEqual(datetime.fromisoformat(updates[0]["observed_at"]), NOW)
 
     async def test_failed_export_retains_partial_and_disconnects(self):
         client = SimpleNamespace(
@@ -153,7 +175,7 @@ class ExportTests(unittest.IsolatedAsyncioTestCase):
             disconnect=AsyncMock(),
         )
 
-        async def interrupted(client, args, file):
+        async def interrupted(client, args, file, **kwargs):
             file.write('{"example": true}\n')
             raise OSError("Сеть недоступна")
 

@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from news_rag.rag import RAG, Ask, RAGError, rerank_bge
+from news_rag.rag import RAG, Ask, RAGError, rerank_bge, rerank_qwen
 from news_rag.retrieval import (
     INDEX,
     build_index,
@@ -103,18 +103,21 @@ class RAGTests(unittest.TestCase):
     def test_application_defaults_and_research_overrides(self):
         with patch("news_rag.rag.load_settings"), patch.dict(os.environ, clear=True):
             rag = RAG.from_env()
-            self.assertEqual((rag.index, rag.mode, rag.embedder), (INDEX, "hybrid", "e5-small"))
-            self.assertIs(rag.reranker, rerank_bge)
+            self.assertEqual((rag.index, rag.mode, rag.embedder), (INDEX, "hybrid", "bge-m3"))
+            self.assertIs(rag.reranker, rerank_qwen)
             self.assertEqual((rag.candidates, rag.context_size, rag.context_chars), (20, 8, 17000))
-            os.environ.update(NEWS_RAG_RETRIEVAL="dense", NEWS_RAG_RERANKER="off")
+            os.environ.update(
+                NEWS_RAG_RETRIEVAL="dense", NEWS_RAG_RERANKER="bge-m3", NEWS_RAG_EMBEDDER="e5-small"
+            )
             rag = RAG.from_env()
         self.assertEqual(rag.mode, "dense")
-        self.assertIsNone(rag.reranker)
+        self.assertEqual(rag.embedder, "e5-small")
+        self.assertIs(rag.reranker, rerank_bge)
 
     def test_health_rejects_vectors_with_a_mismatched_model_revision(self):
         with TemporaryDirectory() as folder:
             index = Path(folder) / "health.sqlite3"
-            index.symlink_to(self.index)
+            index.write_bytes(self.index.read_bytes())
             path = vector_path(index, "e5-small")
             path.mkdir()
             (path / "vectors.npy").touch()
@@ -123,7 +126,7 @@ class RAGTests(unittest.TestCase):
             meta = dict(model_spec("e5-small"), index_id=info["id"], chunks=info["chunks"])
             manifest = path / "metadata.json"
             manifest.write_text(json.dumps(meta), encoding="utf-8")
-            rag = RAG(index, mode="hybrid", generator=RecordingGenerator())
+            rag = RAG(index, mode="hybrid", embedder="e5-small", generator=RecordingGenerator())
             self.assertTrue(rag.health()["ready"])
             manifest.write_text(json.dumps(meta | {"revision": "other"}), encoding="utf-8")
             self.assertFalse(rag.health()["ready"])

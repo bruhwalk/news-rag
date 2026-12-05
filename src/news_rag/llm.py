@@ -1,4 +1,4 @@
-"""Bounded client for the LLM Proxy chat completions endpoint."""
+"""Bounded OpenAI-compatible chat client, using OpenRouter by default."""
 
 import json
 import math
@@ -6,67 +6,69 @@ import os
 import ssl
 from pathlib import Path
 from time import perf_counter
+from urllib.parse import urlsplit
 
 import httpx
 import truststore
 from dotenv import load_dotenv
 
-DEFAULT_MODEL = "tgpt/t-pro-it-2-1-fp8"
-PROXY_BASES = (
-    "https://llm-proxy.t-tech.team",
-    "https://sec.llm-proxy.t-tech.team",
-    "https://llm-proxy.dev.t-tech.team",
-)
+DEFAULT_MODEL = "qwen/qwen3.6-35b-a3b"
+DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 MAX_OUTPUT_TOKENS = 1024
 
 
-class ProxyError(RuntimeError):
+class LLMError(RuntimeError):
     def __init__(self, status_code: int, message: str):
         super().__init__(message)
         self.status_code = status_code
 
 
 def load_settings() -> None:
-    explicit = os.getenv("NEWS_RAG_DOTENV")
-    paths = (
-        [Path(explicit).expanduser()]
-        if explicit
-        else [Path.cwd() / ".env", Path.home() / ".config/llm-proxy/.env"]
-    )
-    for path in paths:
-        load_dotenv(dotenv_path=path, override=False, interpolate=False)
+    path = Path(os.getenv("NEWS_RAG_DOTENV", ".env")).expanduser()
+    load_dotenv(dotenv_path=path, override=False, interpolate=False)
 
 
 def completion_url() -> str:
-    configured = os.getenv("LLM_PROXY_BASE_URL", PROXY_BASES[0]).rstrip("/")
-    for base in PROXY_BASES:
-        endpoint = base + "/v1/chat/completions"
-        if configured in {base, base + "/v1", endpoint}:
-            return endpoint
-    raise ProxyError(503, "LLM_PROXY_BASE_URL не входит в список разрешённых адресов.")
-
-
-class Proxy:
-    def __init__(
-        self,
-        model: str = DEFAULT_MODEL,
-        *,
-        transport: httpx.BaseTransport | None = None,
+    base = os.getenv("NEWS_RAG_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
+    parts = urlsplit(base)
+    if (
+        parts.scheme != "https"
+        or not parts.hostname
+        or parts.username
+        or parts.password
+        or parts.query
+        or parts.fragment
     ):
+        raise LLMError(503, "NEWS_RAG_BASE_URL должен быть HTTPS URL без учётных данных.")
+    return base if base.endswith("/chat/completions") else base + "/chat/completions"
+
+
+def api_key(url):
+    token = os.getenv("NEWS_RAG_API_KEY", "").strip()
+    if not token and urlsplit(url).hostname == "openrouter.ai":
+        token = os.getenv("OPENROUTER_API_KEY", "").strip()
+    return token
+
+
+class ChatClient:
+    def __init__(self, model: str = DEFAULT_MODEL, *, transport: httpx.BaseTransport | None = None):
         self.model = model
         self._transport = transport
 
     @property
     def ready(self) -> bool:
-        return bool(os.getenv("LLM_PROXY_API_KEY", "").strip())
+        try:
+            return bool(api_key(completion_url()))
+        except LLMError:
+            return False
 
     def complete(self, system: str, payload: dict, timeout: float) -> tuple[str, dict]:
-        token = os.getenv("LLM_PROXY_API_KEY", "").strip()
+        url = completion_url()
+        token = api_key(url)
         if not token:
-            raise ProxyError(503, "В окружении отсутствует LLM_PROXY_API_KEY.")
+            raise LLMError(503, "Задайте OPENROUTER_API_KEY или NEWS_RAG_API_KEY.")
         if not math.isfinite(timeout) or timeout <= 0:
-            raise ValueError("Таймаут LLM Proxy должен быть конечным положительным числом.")
-
+            raise ValueError("Таймаут LLM должен быть конечным положительным числом.")
         request = {
             "model": self.model,
             "messages": [
@@ -76,56 +78,48 @@ class Proxy:
             "max_tokens": MAX_OUTPUT_TOKENS,
             "temperature": 0,
         }
-        if self.model == DEFAULT_MODEL:
-            request["presence_penalty"] = 0
-        if self.model == "tgpt/qwen35-397b-a17b-fp8":
-            request["chat_template_kwargs"] = {"enable_thinking": False}
+        provider = os.getenv("NEWS_RAG_PROVIDER", "deepinfra/fp8").strip()
+        if urlsplit(url).hostname == "openrouter.ai":
+            if not provider:
+                raise LLMError(503, "Задайте NEWS_RAG_PROVIDER для фиксации endpoint OpenRouter.")
+            request["reasoning"] = {"enabled": False}
+            request["provider"] = {"allow_fallbacks": False, "only": [provider]}
 
-        url = completion_url()
         started = perf_counter()
         try:
             verify = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-            if bundle := os.getenv("LLM_PROXY_CA_BUNDLE") or os.getenv("SSL_CERT_FILE"):
+            if bundle := os.getenv("SSL_CERT_FILE"):
                 verify.load_verify_locations(cafile=Path(bundle).expanduser())
         except OSError:
-            raise ProxyError(
-                503, "Не удалось загрузить доверенные сертификаты LLM Proxy."
-            ) from None
-
+            raise LLMError(503, "Не удалось загрузить доверенные сертификаты.") from None
         try:
             with httpx.Client(
-                verify=verify,
-                follow_redirects=False,
-                timeout=timeout,
-                transport=self._transport,
+                verify=verify, follow_redirects=False, timeout=timeout, transport=self._transport
             ) as client:
                 response = client.post(
                     url, json=request, headers={"Authorization": f"Bearer {token}"}
                 )
         except httpx.TimeoutException:
-            raise ProxyError(504, "LLM Proxy не ответил за отведённое время.") from None
+            raise LLMError(504, "LLM не ответила за отведённое время.") from None
         except (httpx.RequestError, UnicodeError):
-            raise ProxyError(503, "Не удалось выполнить запрос к LLM Proxy.") from None
-
-        if response.headers.get("x-llmsec-blocked", "").strip().lower() == "true":
-            raise ProxyError(503, "Запрос остановлен политикой LLM Proxy.")
+            raise LLMError(503, "Не удалось выполнить запрос к LLM.") from None
         if not response.is_success:
-            raise ProxyError(503, f"LLM Proxy вернул HTTP {response.status_code}.")
-
+            raise LLMError(503, f"LLM API вернул HTTP {response.status_code}.")
         try:
             result = response.json()
             choice = result["choices"][0]
             if choice.get("finish_reason") != "stop":
-                raise ProxyError(503, "LLM Proxy не завершил генерацию ответа.")
+                raise LLMError(503, "LLM не завершила генерацию ответа.")
             content = choice["message"]["content"]
             if not isinstance(content, str) or not content.strip():
                 raise ValueError
         except (AttributeError, IndexError, KeyError, TypeError, ValueError):
-            raise ProxyError(503, "LLM Proxy вернул некорректный ответ.") from None
-
+            raise LLMError(503, "LLM API вернул некорректный ответ.") from None
         return content, {
             "requested_model": self.model,
             "response_model": result.get("model"),
+            "provider": result.get("provider") or provider or None,
+            "base_url": url.rsplit("/chat/completions", 1)[0],
             "usage": result.get("usage"),
             "latency_ms": round((perf_counter() - started) * 1000, 1),
             "request_id": response.headers.get("x-request-id") or result.get("id"),

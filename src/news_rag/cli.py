@@ -50,9 +50,10 @@ def index_main():
     build.add_argument("--trade", type=Path, default=TRADE)
     build.add_argument("--telegram-update", type=Path, action="append", default=[])
     build.add_argument("--trade-update", type=Path, action="append", default=[])
+    build.add_argument("--source-update", type=Path, action="append", default=[])
     build.add_argument("--as-of", type=parse_date, help="заморозить индекс для исторического опыта")
     embed = commands.add_parser("embed", help="построить векторы для готового снимка")
-    embed.add_argument("--embedder", choices=EMBEDDERS, default="e5-small")
+    embed.add_argument("--embedder", choices=EMBEDDERS, default="bge-m3")
     embed.add_argument("--batch-size", type=positive, default=32)
     embed.add_argument("--device")
     for command in (build, embed):
@@ -68,6 +69,7 @@ def index_main():
                     as_of=args.as_of,
                     telegram_updates=tuple(args.telegram_update),
                     trade_updates=tuple(args.trade_update),
+                    source_updates=tuple(args.source_update),
                     tokenizers=load_chunk_tokenizers(),
                 )
             )
