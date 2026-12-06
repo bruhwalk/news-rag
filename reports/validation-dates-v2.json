@@ -1,0 +1,5820 @@
+{
+  "schema": "news-rag-public-dates-v2-validation-v1",
+  "evaluated_on": "2026-12-06",
+  "benchmark_version": "hw3-dates-v2",
+  "split": "dev",
+  "cohort": {
+    "questions": 50,
+    "labels": {
+      "answer": 43,
+      "insufficient_evidence": 5,
+      "needs_clarification": 2
+    },
+    "all_groups": 38,
+    "positive_groups": 37,
+    "facts": 77
+  },
+  "data": {
+    "searchable_publications": 150707,
+    "telegram_publications": 89828,
+    "web_publications": 60879,
+    "chunks": 196635,
+    "index_snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+    "availability_policy": "first-version-by-publication-v2",
+    "index_sha256": "a9fa6559c3eb5cc81660388cfcc1def96d4e2e91643534bb2a4860017ad1cb46",
+    "bank_manifest_sha256": "0f4bbdd60209476c85513912ad5de139c0a772d29398a3640e40db17a5453521",
+    "vectors_sha256": "249493ee81c79cc38e7d3d503771a6ae14d0f1fbb589cfa0824d0a0592f1f8a3",
+    "first_archived_version_assumed_unchanged_since_publication": true,
+    "web_date_resolution": "calendar_day_moscow_end_of_day",
+    "historical_bm25_statistics": "whole-corpus-mvp; future documents excluded from candidate texts, may influence IDF",
+    "closed_test_questions": 50,
+    "reserve_questions": 23,
+    "protected_splits_byte_identical": true,
+    "protected_splits_sha256": {
+      "reserve": {
+        "gold.jsonl": "8af5aa7f0685400a6be225fb763d829751f12dad4c1d434242f7f899d9becf71",
+        "questions.jsonl": "3076a21ff1d59dc1da62d110a352f88330060d980559d0c9e24f2cf4f846bdf6"
+      },
+      "test": {
+        "gold.jsonl": "7bd72691b52fdb85ad2038d1d8d49e012f6cff49a348853e58c20f681341497b",
+        "questions.jsonl": "cb4cd29c3d17719ca60b04dffc68ddb551101f32721c3195dd2031cfa80e6c36"
+      }
+    },
+    "closed_test_inference_runs": 0,
+    "semantic_source_corrections": 4,
+    "historical_positive_restorations": 3,
+    "historical_future_release_controls": 3
+  },
+  "retrieval": {
+    "bm25": {
+      "question_macro": {
+        "seed_fact_recall@5": 0.5348837209302325,
+        "seed_fact_recall@10": 0.6046511627906976,
+        "seed_fact_recall@20": 0.7558139534883721,
+        "seed_fact_recall@context": 0.5465116279069767,
+        "all_seed_facts@20": 0.7441860465116279,
+        "all_seed_facts_in_context": 0.5116279069767442
+      },
+      "full_seed_context_questions": 22,
+      "retrieval_latency": {
+        "n": 50,
+        "p50_ms": 349.34222901938483,
+        "p95_ms": 499.49462045333337
+      },
+      "retrieval_latency_after_first": {
+        "n": 49,
+        "p50_ms": 348.4509160043672,
+        "p95_ms": 501.423032954335
+      },
+      "encoder_setup_ms": 0.0
+    },
+    "hybrid": {
+      "question_macro": {
+        "seed_fact_recall@5": 0.813953488372093,
+        "seed_fact_recall@10": 0.9186046511627907,
+        "seed_fact_recall@20": 0.9767441860465116,
+        "seed_fact_recall@context": 0.8953488372093024,
+        "all_seed_facts@20": 0.9767441860465116,
+        "all_seed_facts_in_context": 0.8837209302325582
+      },
+      "full_seed_context_questions": 38,
+      "retrieval_latency": {
+        "n": 50,
+        "p50_ms": 971.9677289831452,
+        "p95_ms": 1388.3022750960656
+      },
+      "retrieval_latency_after_first": {
+        "n": 49,
+        "p50_ms": 967.5519580487162,
+        "p95_ms": 1245.0183583656321
+      },
+      "encoder_setup_ms": 197527.38950005732
+    }
+  },
+  "reranking": {
+    "none": {
+      "question_macro": {
+        "seed_fact_recall@5": 0.813953488372093,
+        "seed_fact_recall@10": 0.9186046511627907,
+        "seed_fact_recall@20": 0.9767441860465116,
+        "seed_fact_recall@context": 0.8953488372093024,
+        "all_seed_facts@20": 0.9767441860465116,
+        "all_seed_facts_in_context": 0.8837209302325582
+      },
+      "full_seed_context_questions": 38,
+      "reranker_stage_latency": {
+        "n": 0,
+        "p50_ms": null,
+        "p95_ms": null
+      },
+      "model_setup_ms": 0
+    },
+    "bge-m3": {
+      "question_macro": {
+        "seed_fact_recall@5": 0.9302325581395349,
+        "seed_fact_recall@10": 0.9767441860465116,
+        "seed_fact_recall@20": 0.9767441860465116,
+        "seed_fact_recall@context": 0.9651162790697675,
+        "all_seed_facts@20": 0.9767441860465116,
+        "all_seed_facts_in_context": 0.9534883720930233
+      },
+      "full_seed_context_questions": 41,
+      "reranker_stage_latency": {
+        "n": 50,
+        "p50_ms": 1230.5272290250286,
+        "p95_ms": 1443.1856040260755
+      },
+      "model_setup_ms": 35579.39054095186
+    }
+  },
+  "generator_protocol": {
+    "models": {
+      "qwen36": {
+        "model": "qwen/qwen3.6-35b-a3b",
+        "provider": "deepinfra/fp8",
+        "price_cap": {
+          "prompt": 0.1,
+          "completion": 0.95,
+          "request": 0.0
+        }
+      },
+      "qwen38": {
+        "model": "qwen/qwen3.8-27b",
+        "provider": "deepinfra/fp8",
+        "price_cap": {
+          "prompt": 0.15,
+          "completion": 1.875,
+          "request": 0.0
+        }
+      },
+      "gemma4": {
+        "model": "google/gemma-4-31b-it",
+        "provider": "deepinfra/fp8",
+        "price_cap": {
+          "prompt": 0.2,
+          "completion": 0.4,
+          "request": 0.0
+        }
+      }
+    },
+    "shared_context": "Hybrid BGE-M3 + BGE-reranker-v2-m3; same ordered context per question for all models",
+    "candidate_depth": 20,
+    "context_chunks": 8,
+    "context_characters": 17000,
+    "temperature": 0,
+    "reasoning": false,
+    "max_output_tokens": 1024,
+    "timeout_seconds": 60,
+    "order_policy": "Sorted qid, cyclic arm rotation; sequential requests; zero retries",
+    "randomized_order": false,
+    "generations_per_question_per_arm": 1,
+    "retries": 0,
+    "model_immutable_weight_revision_exposed": false,
+    "weights_finetuned": false,
+    "old_generator_responses_reused": false,
+    "plan_sha256": "86414643c7979c0715545e93ad4fab1036d7e8f8fb01d84fb838245bc8a94637",
+    "maximum_attempts": 150,
+    "maximum_planned_cost_usd": "0.64631400",
+    "allocation_usd": "3.90",
+    "reserved_baseline_allocation_usd": "0.90",
+    "prior_experiment_cost_usd": "0.04280125",
+    "allocation_plus_prior_upper_usd": "4.84280125",
+    "budget_user_limit_usd": "5.00",
+    "price_cap_units": {
+      "prompt": "USD per million input tokens",
+      "completion": "USD per million output tokens",
+      "request": "USD per request"
+    },
+    "source_and_code_at_run_sha256": {
+      "index": "a9fa6559c3eb5cc81660388cfcc1def96d4e2e91643534bb2a4860017ad1cb46",
+      "contexts": "66034aa4d5c9fcddd5344b45bffb2442ab1cb8b4ba2099d05bab86eba964fe6f",
+      "pricing": "c283bb5a54c741ac9b358abc0443ee2ba1def6123691bd793337c5dc077a24a4",
+      "bank_manifest": "0f4bbdd60209476c85513912ad5de139c0a772d29398a3640e40db17a5453521",
+      "questions": "bba5e5eada7dc2650ce479521236b0f3cfb06435531e1a7e9544c9aa8a3753d1",
+      "gold": "963dac3938cb2f0d87f423a9c2fffbbdde4cd1f6618a9d324188d8a87e6004bb",
+      "runner": "1fc9adad4f46fef375b33df97fa9c4d19bb60b25762b3a04f74da31848799dea",
+      "helpers": "cc418935db481ac31c2594c1b326e10969002427a07fda3e8fde3ec961d541ef",
+      "bank_reader": "74508df82ce0d6c981dbdac5a35b80a2a9a8d9099665cb86c8e767f09be4f588",
+      "rag_code": "601b7c123d44cb81933c960a79d91fd06b5fea3733037728a2c65eb7f0968b89",
+      "retrieval_code": "7966669f17c828c1ec0e6e56ad500786fd80a223b46f42e1ac069502fd5459f0",
+      "llm_code": "70b43f6db1251e8e34a33bc8f8cb3cc5a3914a9c492f08a3702397c76c5c783b"
+    },
+    "post_run_default_changes_are_not_executed_experiment_code": true
+  },
+  "arms": {
+    "qwen36": {
+      "quality": {
+        "questions": 50,
+        "positive_questions": 43,
+        "action_status_match": 44,
+        "answer_fact_completeness_macro": 0.8875968992248062,
+        "answer_fact_completeness_micro": 0.8961038961038961,
+        "execution_errors": 0,
+        "deterministic_failures": 0,
+        "semantic_review_complete": 50,
+        "acceptable": {
+          "pass": 41,
+          "fail": 9,
+          "pending": 0,
+          "denominator": 50,
+          "rate": 0.82
+        },
+        "acceptability_by_expected_action": {
+          "answer": {
+            "denominator": 43,
+            "pass": 37,
+            "fail": 6,
+            "pending": 0,
+            "rate": 0.8604651162790697
+          },
+          "insufficient_evidence": {
+            "denominator": 5,
+            "pass": 4,
+            "fail": 1,
+            "pending": 0,
+            "rate": 0.8
+          },
+          "needs_clarification": {
+            "denominator": 2,
+            "pass": 0,
+            "fail": 2,
+            "pending": 0,
+            "rate": 0.0
+          }
+        },
+        "claims": {
+          "total": 47,
+          "reviewed": 47,
+          "supported_by_admissible_citations": 44,
+          "semantic_supported": 44,
+          "unsupported": 0,
+          "contradicted": 3,
+          "supported_rate": 0.9361702127659575
+        },
+        "criteria": {
+          "factual_correctness": {
+            "pass": 39,
+            "not_applicable": 8,
+            "fail": 3
+          },
+          "groundedness": {
+            "pass": 39,
+            "not_applicable": 8,
+            "fail": 3
+          },
+          "temporal_correctness": {
+            "pass": 40,
+            "not_applicable": 8,
+            "fail": 2
+          },
+          "completeness": {
+            "pass": 37,
+            "fail": 6,
+            "not_applicable": 7
+          },
+          "action_appropriateness": {
+            "pass": 44,
+            "fail": 6
+          },
+          "relevance_clarity": {
+            "pass": 47,
+            "fail": 3
+          }
+        },
+        "deterministic_violation_codes": {}
+      },
+      "receipts": {
+        "rows": 50,
+        "attempted_calls": 50,
+        "local_policy_rows": 0,
+        "known_actual_cost_usd": "0.02443780",
+        "total_actual_cost_usd": "0.02443780",
+        "charged_upper_bound_usd": "0.02443780",
+        "unknown_billing_calls": 0,
+        "unknown_billing": false,
+        "execution_errors": 0,
+        "billing_violation_rows": 0,
+        "http_stage_api": {
+          "n": 50,
+          "p50_ms": 4261.99887500843,
+          "p95_ms": 26046.883199800493
+        },
+        "tokens": {
+          "prompt_tokens": {
+            "known_api_rows": 50,
+            "total_known": 194218,
+            "mean_known": 3884.36,
+            "max_known": 4909,
+            "mean_per_all50": 3884.36
+          },
+          "completion_tokens": {
+            "known_api_rows": 50,
+            "total_known": 5280,
+            "mean_known": 105.6,
+            "max_known": 266,
+            "mean_per_all50": 105.6
+          }
+        }
+      },
+      "seed_fact_context_coverage_macro": 0.9651162790697675
+    },
+    "qwen38": {
+      "quality": {
+        "questions": 50,
+        "positive_questions": 43,
+        "action_status_match": 47,
+        "answer_fact_completeness_macro": 0.9689922480620154,
+        "answer_fact_completeness_micro": 0.961038961038961,
+        "execution_errors": 2,
+        "deterministic_failures": 2,
+        "semantic_review_complete": 50,
+        "acceptable": {
+          "pass": 45,
+          "fail": 5,
+          "pending": 0,
+          "denominator": 50,
+          "rate": 0.9
+        },
+        "acceptability_by_expected_action": {
+          "answer": {
+            "denominator": 43,
+            "pass": 40,
+            "fail": 3,
+            "pending": 0,
+            "rate": 0.9302325581395349
+          },
+          "insufficient_evidence": {
+            "denominator": 5,
+            "pass": 4,
+            "fail": 1,
+            "pending": 0,
+            "rate": 0.8
+          },
+          "needs_clarification": {
+            "denominator": 2,
+            "pass": 1,
+            "fail": 1,
+            "pending": 0,
+            "rate": 0.5
+          }
+        },
+        "claims": {
+          "total": 95,
+          "reviewed": 95,
+          "supported_by_admissible_citations": 92,
+          "semantic_supported": 92,
+          "unsupported": 2,
+          "contradicted": 1,
+          "supported_rate": 0.968421052631579
+        },
+        "criteria": {
+          "factual_correctness": {
+            "pass": 42,
+            "fail": 1,
+            "not_applicable": 7
+          },
+          "groundedness": {
+            "pass": 41,
+            "fail": 2,
+            "not_applicable": 7
+          },
+          "temporal_correctness": {
+            "pass": 43,
+            "not_applicable": 7
+          },
+          "completeness": {
+            "pass": 41,
+            "fail": 2,
+            "not_applicable": 7
+          },
+          "action_appropriateness": {
+            "pass": 47,
+            "fail": 3
+          },
+          "relevance_clarity": {
+            "pass": 47,
+            "fail": 3
+          }
+        },
+        "deterministic_violation_codes": {
+          "execution_error": 2
+        }
+      },
+      "receipts": {
+        "rows": 50,
+        "attempted_calls": 50,
+        "local_policy_rows": 0,
+        "known_actual_cost_usd": "0.045704625",
+        "total_actual_cost_usd": null,
+        "charged_upper_bound_usd": "0.050946375",
+        "unknown_billing_calls": 1,
+        "unknown_billing": true,
+        "execution_errors": 2,
+        "billing_violation_rows": 0,
+        "http_stage_api": {
+          "n": 50,
+          "p50_ms": 4322.475562512409,
+          "p95_ms": 9515.0239543349
+        },
+        "tokens": {
+          "prompt_tokens": {
+            "known_api_rows": 49,
+            "total_known": 190360,
+            "mean_known": 3884.8979591836733,
+            "max_known": 4909,
+            "mean_per_all50": null
+          },
+          "completion_tokens": {
+            "known_api_rows": 49,
+            "total_known": 9147,
+            "mean_known": 186.6734693877551,
+            "max_known": 494,
+            "mean_per_all50": null
+          }
+        }
+      },
+      "seed_fact_context_coverage_macro": 0.9651162790697675
+    },
+    "gemma4": {
+      "quality": {
+        "questions": 50,
+        "positive_questions": 43,
+        "action_status_match": 44,
+        "answer_fact_completeness_macro": 0.8837209302325582,
+        "answer_fact_completeness_micro": 0.8701298701298701,
+        "execution_errors": 5,
+        "deterministic_failures": 5,
+        "semantic_review_complete": 50,
+        "acceptable": {
+          "pass": 44,
+          "fail": 6,
+          "pending": 0,
+          "denominator": 50,
+          "rate": 0.88
+        },
+        "acceptability_by_expected_action": {
+          "answer": {
+            "denominator": 43,
+            "pass": 38,
+            "fail": 5,
+            "pending": 0,
+            "rate": 0.8837209302325582
+          },
+          "insufficient_evidence": {
+            "denominator": 5,
+            "pass": 5,
+            "fail": 0,
+            "pending": 0,
+            "rate": 1.0
+          },
+          "needs_clarification": {
+            "denominator": 2,
+            "pass": 1,
+            "fail": 1,
+            "pending": 0,
+            "rate": 0.5
+          }
+        },
+        "claims": {
+          "total": 66,
+          "reviewed": 66,
+          "supported_by_admissible_citations": 66,
+          "semantic_supported": 66,
+          "unsupported": 0,
+          "contradicted": 0,
+          "supported_rate": 1.0
+        },
+        "criteria": {
+          "factual_correctness": {
+            "pass": 39,
+            "not_applicable": 11
+          },
+          "groundedness": {
+            "pass": 39,
+            "not_applicable": 11
+          },
+          "temporal_correctness": {
+            "pass": 39,
+            "not_applicable": 11
+          },
+          "completeness": {
+            "pass": 38,
+            "fail": 5,
+            "not_applicable": 7
+          },
+          "action_appropriateness": {
+            "pass": 44,
+            "fail": 6
+          },
+          "relevance_clarity": {
+            "pass": 44,
+            "fail": 6
+          }
+        },
+        "deterministic_violation_codes": {
+          "execution_error": 5
+        }
+      },
+      "receipts": {
+        "rows": 50,
+        "attempted_calls": 50,
+        "local_policy_rows": 0,
+        "known_actual_cost_usd": "0.0419656",
+        "total_actual_cost_usd": "0.0419656",
+        "charged_upper_bound_usd": "0.0419656",
+        "unknown_billing_calls": 0,
+        "unknown_billing": false,
+        "execution_errors": 5,
+        "billing_violation_rows": 0,
+        "http_stage_api": {
+          "n": 50,
+          "p50_ms": 3718.65356201306,
+          "p95_ms": 16838.925660582023
+        },
+        "tokens": {
+          "prompt_tokens": {
+            "known_api_rows": 50,
+            "total_known": 198700,
+            "mean_known": 3974,
+            "max_known": 4975,
+            "mean_per_all50": 3974.0
+          },
+          "completion_tokens": {
+            "known_api_rows": 50,
+            "total_known": 5564,
+            "mean_known": 111.28,
+            "max_known": 283,
+            "mean_per_all50": 111.28
+          }
+        }
+      },
+      "seed_fact_context_coverage_macro": 0.9651162790697675
+    },
+    "baseline": {
+      "quality": {
+        "questions": 50,
+        "positive_questions": 43,
+        "action_status_match": 45,
+        "answer_fact_completeness_macro": 0.8953488372093024,
+        "answer_fact_completeness_micro": 0.8831168831168831,
+        "execution_errors": 0,
+        "deterministic_failures": 0,
+        "semantic_review_complete": 50,
+        "acceptable": {
+          "pass": 43,
+          "fail": 7,
+          "pending": 0,
+          "denominator": 50,
+          "rate": 0.86
+        },
+        "acceptability_by_expected_action": {
+          "answer": {
+            "denominator": 43,
+            "pass": 37,
+            "fail": 6,
+            "pending": 0,
+            "rate": 0.8604651162790697
+          },
+          "insufficient_evidence": {
+            "denominator": 5,
+            "pass": 5,
+            "fail": 0,
+            "pending": 0,
+            "rate": 1.0
+          },
+          "needs_clarification": {
+            "denominator": 2,
+            "pass": 1,
+            "fail": 1,
+            "pending": 0,
+            "rate": 0.5
+          }
+        },
+        "claims": {
+          "total": 82,
+          "reviewed": 82,
+          "supported_by_admissible_citations": 80,
+          "semantic_supported": 80,
+          "unsupported": 2,
+          "contradicted": 0,
+          "supported_rate": 0.975609756097561
+        },
+        "criteria": {
+          "factual_correctness": {
+            "pass": 39,
+            "not_applicable": 10,
+            "fail": 1
+          },
+          "groundedness": {
+            "pass": 38,
+            "not_applicable": 10,
+            "fail": 2
+          },
+          "temporal_correctness": {
+            "pass": 39,
+            "not_applicable": 10,
+            "fail": 1
+          },
+          "completeness": {
+            "pass": 38,
+            "fail": 5,
+            "not_applicable": 7
+          },
+          "action_appropriateness": {
+            "pass": 45,
+            "fail": 5
+          },
+          "relevance_clarity": {
+            "pass": 50
+          }
+        },
+        "deterministic_violation_codes": {}
+      },
+      "receipts": {
+        "rows": 50,
+        "attempted_calls": 50,
+        "local_policy_rows": 0,
+        "known_actual_cost_usd": "0.043542150",
+        "total_actual_cost_usd": "0.043542150",
+        "charged_upper_bound_usd": "0.043542150",
+        "unknown_billing_calls": 0,
+        "unknown_billing": false,
+        "execution_errors": 0,
+        "billing_violation_rows": 0,
+        "http_stage_api": {
+          "n": 50,
+          "p50_ms": 2838.6796665145084,
+          "p95_ms": 5659.659885737341
+        },
+        "tokens": {
+          "prompt_tokens": {
+            "known_api_rows": 50,
+            "total_known": 188606,
+            "mean_known": 3772.12,
+            "max_known": 4683,
+            "mean_per_all50": 3772.12
+          },
+          "completion_tokens": {
+            "known_api_rows": 50,
+            "total_known": 8134,
+            "mean_known": 162.68,
+            "max_known": 471,
+            "mean_per_all50": 162.68
+          }
+        }
+      },
+      "seed_fact_context_coverage_macro": 0.8953488372093024
+    }
+  },
+  "paired": {
+    "qwen36-minus-gemma4": {
+      "left": "gemma4",
+      "right": "qwen36",
+      "wins": [
+        "nr-038",
+        "nr-041",
+        "nr-052",
+        "nr-073"
+      ],
+      "losses": [
+        "nr-014",
+        "nr-054",
+        "nr-070",
+        "nr-102",
+        "nr-110",
+        "nr-111",
+        "nr-122"
+      ],
+      "tied": 39,
+      "all": {
+        "groups": 38,
+        "questions": 50,
+        "delta": -0.06,
+        "ci95": [
+          -0.19150981996726676,
+          0.08004081632653003
+        ],
+        "draws": 10000,
+        "seed": 20261206,
+        "unit": "split_group"
+      },
+      "positive": {
+        "groups": 37,
+        "questions": 43,
+        "delta": -0.023255813953488372,
+        "ci95": [
+          -0.17777777777777778,
+          0.12244897959183673
+        ],
+        "draws": 10000,
+        "seed": 20261206,
+        "unit": "split_group"
+      }
+    },
+    "qwen38-minus-gemma4": {
+      "left": "gemma4",
+      "right": "qwen38",
+      "wins": [
+        "nr-038",
+        "nr-052",
+        "nr-073"
+      ],
+      "losses": [
+        "nr-087",
+        "nr-102"
+      ],
+      "tied": 45,
+      "all": {
+        "groups": 38,
+        "questions": 50,
+        "delta": 0.02,
+        "ci95": [
+          -0.06666666666666667,
+          0.11538461538461539
+        ],
+        "draws": 10000,
+        "seed": 20261206,
+        "unit": "split_group"
+      },
+      "positive": {
+        "groups": 37,
+        "questions": 43,
+        "delta": 0.046511627906976744,
+        "ci95": [
+          -0.045454545454545456,
+          0.14285714285714285
+        ],
+        "draws": 10000,
+        "seed": 20261206,
+        "unit": "split_group"
+      }
+    },
+    "qwen38-minus-qwen36": {
+      "left": "qwen36",
+      "right": "qwen38",
+      "wins": [
+        "nr-014",
+        "nr-054",
+        "nr-070",
+        "nr-110",
+        "nr-111",
+        "nr-122"
+      ],
+      "losses": [
+        "nr-041",
+        "nr-087"
+      ],
+      "tied": 42,
+      "all": {
+        "groups": 38,
+        "questions": 50,
+        "delta": 0.08,
+        "ci95": [
+          -0.0392156862745098,
+          0.2
+        ],
+        "draws": 10000,
+        "seed": 20261206,
+        "unit": "split_group"
+      },
+      "positive": {
+        "groups": 37,
+        "questions": 43,
+        "delta": 0.06976744186046512,
+        "ci95": [
+          -0.05128205128205128,
+          0.20930232558139536
+        ],
+        "draws": 10000,
+        "seed": 20261206,
+        "unit": "split_group"
+      }
+    },
+    "qwen38-minus-baseline": {
+      "left": "baseline",
+      "right": "qwen38",
+      "wins": [
+        "nr-020",
+        "nr-070",
+        "nr-086",
+        "nr-111",
+        "nr-120"
+      ],
+      "losses": [
+        "nr-041",
+        "nr-087",
+        "nr-102"
+      ],
+      "tied": 42,
+      "all": {
+        "groups": 38,
+        "questions": 50,
+        "delta": 0.04,
+        "ci95": [
+          -0.07317073170731707,
+          0.14583333333333334
+        ],
+        "draws": 10000,
+        "seed": 20261206,
+        "unit": "split_group"
+      },
+      "positive": {
+        "groups": 37,
+        "questions": 43,
+        "delta": 0.06976744186046512,
+        "ci95": [
+          -0.04878048780487805,
+          0.18604651162790697
+        ],
+        "draws": 10000,
+        "seed": 20261206,
+        "unit": "split_group"
+      }
+    }
+  },
+  "selection": {
+    "candidates": [
+      "qwen36",
+      "qwen38",
+      "gemma4"
+    ],
+    "rule": [
+      "Maximize acceptable answers among all50 dev questions, including execution errors.",
+      "Then maximize supported-and-admissible claim rate.",
+      "Then minimize execution errors.",
+      "Then minimize total actual billed cost; an unknown bill cannot resolve a cost tie.",
+      "Finally prefer qwen36 when it remains tied; otherwise report an unresolved tie."
+    ],
+    "winner": "qwen38",
+    "tied_candidates": [
+      "qwen38"
+    ],
+    "scope": "selected on this dev; exploratory, no held-out improvement or SLA claim"
+  },
+  "inputs": {
+    "bank_manifest_sha256": "0f4bbdd60209476c85513912ad5de139c0a772d29398a3640e40db17a5453521",
+    "index_sha256": "a9fa6559c3eb5cc81660388cfcc1def96d4e2e91643534bb2a4860017ad1cb46",
+    "arms": {
+      "qwen36": {
+        "scorecard_sha256": "695c8828c831d21657e4751de6a3a367b86355d958e40dfc160155e17cf56a29",
+        "plan_sha256": "86414643c7979c0715545e93ad4fab1036d7e8f8fb01d84fb838245bc8a94637"
+      },
+      "qwen38": {
+        "scorecard_sha256": "9e1c73afcef7823241e1d930f370bfd38e49ed5af8ab0edf21212d0fa6c1014d",
+        "plan_sha256": "86414643c7979c0715545e93ad4fab1036d7e8f8fb01d84fb838245bc8a94637"
+      },
+      "gemma4": {
+        "scorecard_sha256": "a67cf6801a982faef0a4c0b2a9ae6786e4b88adc8671382b0be269912c95405c",
+        "plan_sha256": "86414643c7979c0715545e93ad4fab1036d7e8f8fb01d84fb838245bc8a94637"
+      },
+      "baseline": {
+        "scorecard_sha256": "b79aed4ebbff23474753a2f73c7b12989941179c46e2d323c978dd2002fe9144",
+        "plan_sha256": "69bcb1d84bf6b02242fb51026638041fae7983cfeb73a80361456016a1a1cec6"
+      }
+    }
+  },
+  "semantic_assessment": {
+    "origin": "Source-grounded LLM-assistant review; not human annotation or independent real-world fact checking",
+    "primary_reviews": 150,
+    "primary_review_instances": 4,
+    "secondary_review_instances": 1,
+    "secondary_reviews": 18,
+    "same_base_model_shared_rubric": true,
+    "fixed_random_secondary_sample": {
+      "n": 10,
+      "agreement": 10
+    },
+    "all_secondary_sample": {
+      "n": 18,
+      "agreement": 17
+    },
+    "primary_reviews_immutable": true,
+    "adjudicated_packets": 1,
+    "adjudication_before_model_unblinding": true,
+    "adjudication_reason": "Two attribution claims not supported by actually cited excerpts; financial figures themselves retained as source-reported.",
+    "criteria": [
+      "factual_correctness",
+      "groundedness",
+      "temporal_correctness",
+      "completeness",
+      "action_appropriateness",
+      "relevance_clarity"
+    ],
+    "primary_gate": "all applicable criteria, citation/action guards and supported claims; completeness follows the question",
+    "scope": "initial three-generator comparison; selected-generator baseline assessment is additional",
+    "selected_generator_baseline": {
+      "primary_reviews": 50,
+      "secondary_reviews": 13,
+      "all_secondary_sample": {
+        "n": 13,
+        "agreement": 13
+      },
+      "fixed_random_secondary_sample": {
+        "n": 10,
+        "agreement": 10
+      },
+      "origin": "Source-grounded LLM-assistant review; not human annotation"
+    }
+  },
+  "billing": {
+    "attempted_calls": 200,
+    "known_actual_cost_usd": "0.155650175",
+    "total_actual_cost_usd": null,
+    "charged_upper_bound_usd": "0.160891925",
+    "unknown_billing_calls": 1,
+    "unknown_reservation_usd": "0.00524175",
+    "billing_violation_rows": 0,
+    "scope": "all new dates-v2 calls: 150 generator comparison plus50 selected-generator baseline",
+    "known_cost_including_prior_usd": "0.198451425",
+    "charged_upper_including_prior_usd": "0.203693175"
+  },
+  "execution_error_categories": {
+    "qwen36": {},
+    "qwen38": {
+      "timeout_unknown_billing": 1,
+      "invalid_evidence_list": 1
+    },
+    "gemma4": {
+      "invalid_json": 5
+    },
+    "baseline": {}
+  },
+  "test_inference_runs": 0,
+  "limitations": [
+    "Different benchmark/policy from observed-version-v1; do not pair old and new results as one experiment.",
+    "Retrieval seed labels are incomplete; context coverage is not answer quality or exhaustive recall.",
+    "Three generators selected on the same small dev; all paired quality intervals include zero.",
+    "LLM reviewers share a base model and rubric; agreement is not independent human accuracy.",
+    "HTTP stage timings include failures but exclude retrieval/reranking; no end-to-end SLA claim.",
+    "One timeout has unknown actual billing; its full reservation is retained instead of zero cost.",
+    "Closed test and reserve rows remain byte-preserved; their historical refusal semantics require review before a future closed test.",
+    "BGE acceptance rose43→45 but observed supported-claim rate fell80/82→92/95; existing nonregression gate fails, so reranker remains opt-in."
+  ],
+  "source_sha256": {
+    "artifacts/hw3-dates-v2/retrieval/bm25.json": "0823475ad346125a292d04769997e39c7bbe64093b995533e0ecd01a61c71289",
+    "artifacts/hw3-dates-v2/retrieval/hybrid.json": "af8cd9689cb2093d195e112bf508cb0ced42746a659f5e682c0aeb6e73fc9cda",
+    "artifacts/hw3-dates-v2/rerankers/none.json": "29378ab17ce884314a3ff079e80e0da1109b20ec3dd556c2fe02f74e73fb0285",
+    "artifacts/hw3-dates-v2/rerankers/bge-m3.json": "66034aa4d5c9fcddd5344b45bffb2442ab1cb8b4ba2099d05bab86eba964fe6f",
+    "artifacts/hw3-dates-v2/generators-summary.json": "6a1c78e8e16a7991052ad45718babf35b8b8dfb47377e39d68fe72b043d75996",
+    "artifacts/hw3-dates-v2/generators/plan.json": "86414643c7979c0715545e93ad4fab1036d7e8f8fb01d84fb838245bc8a94637",
+    "artifacts/hw3-dates-v2/checks/review-agreement-before-adjudication.json": "4ca786206c709b8e41b804af0df0a24297bf51570462c3117d477039cff05f90",
+    "artifacts/hw3-dates-v2/checks/adjudication-before-unblinding.json": "b4b395bebc2a74ed4519697fbe9662d2b623602c4d025ad0e5be481db7d29a36",
+    "data/benchmark/hw3-dates-v2/manifest.json": "0f4bbdd60209476c85513912ad5de139c0a772d29398a3640e40db17a5453521",
+    "artifacts/hw3-dates-v2/complete-summary.json": "94d0cc1498dfe6d741d6ede2148b486cc8d753a133474a1ac2e59cc5265b1172",
+    "artifacts/hw3-dates-v2/integration-decision.json": "2a37a1aa8ee1f2247b3552a2681eb54c84fcdfc6d9856f5c63ca9eb167a807c0",
+    "artifacts/hw3-dates-v2/checks/baseline-review-agreement.json": "217db3d04f239f944b60e6d792d5148d1c172a64428e72a1f6864b76fee2dfd7",
+    "artifacts/hw3-dates-v2/baseline/plan.json": "69bcb1d84bf6b02242fb51026638041fae7983cfeb73a80361456016a1a1cec6",
+    "artifacts/hw3-dates-v2/checks/run-code-archived-before-default-integration.json": "d2b8b214f9e67017c84429c233c1669dd6c879dc93d4368d7222ac594bd8dc02",
+    "artifacts/hw3-dates-v2/scorecards/final-baseline.json": "b79aed4ebbff23474753a2f73c7b12989941179c46e2d323c978dd2002fe9144",
+    "artifacts/hw3-dates-v2/scorecards/final-qwen36.json": "695c8828c831d21657e4751de6a3a367b86355d958e40dfc160155e17cf56a29",
+    "artifacts/hw3-dates-v2/scorecards/final-qwen38.json": "9e1c73afcef7823241e1d930f370bfd38e49ed5af8ab0edf21212d0fa6c1014d",
+    "artifacts/hw3-dates-v2/scorecards/final-gemma4.json": "a67cf6801a982faef0a4c0b2a9ae6786e4b88adc8671382b0be269912c95405c",
+    "artifacts/hw3-dates-v2/encoders/runner.py": "46671efde030755bbfcef1a72067b256de4b4d81ba8767d13f589391fcf87ff5",
+    "artifacts/hw3-dates-v2/encoders/protocol.json": "236d21bbb991dbaec922c22129302358572c1624ced0b0ddb33efdeac58f5cfb",
+    "artifacts/hw3-dates-v2/encoders/bge-m3.json": "b0808179904133d2207ae599b52e5d473a9f4a307ea7cc1aeb9e22b9df665c57",
+    "artifacts/hw3-dates-v2/encoders/e5-small.json": "49cba9371ec91d6d94366dca21b75134bbf1e9bd9accbd1335cfde02803d5761",
+    "artifacts/hw3-dates-v2/encoders/e5-base.json": "2d12098bfa3db898b351551491772707843509b7059a7a42cc626747b6d32230"
+  },
+  "arm_configurations": {
+    "qwen36": {
+      "generator_alias": "qwen36",
+      "generator_model": "qwen/qwen3.6-35b-a3b",
+      "reranker": "bge-m3"
+    },
+    "qwen38": {
+      "generator_alias": "qwen38",
+      "generator_model": "qwen/qwen3.8-27b",
+      "reranker": "bge-m3"
+    },
+    "gemma4": {
+      "generator_alias": "gemma4",
+      "generator_model": "google/gemma-4-31b-it",
+      "reranker": "bge-m3"
+    },
+    "baseline": {
+      "generator_alias": "qwen38",
+      "generator_model": "qwen/qwen3.8-27b",
+      "reranker": "off"
+    }
+  },
+  "baseline_protocol": {
+    "scope": "same selected generator, same dev, no reranker; paired only against qwen38 with BGE",
+    "plan_sha256": "69bcb1d84bf6b02242fb51026638041fae7983cfeb73a80361456016a1a1cec6",
+    "allocation_usd": "0.90",
+    "maximum_planned_cost_usd": "0.25192965",
+    "source_and_code_at_run_sha256": {
+      "index": "a9fa6559c3eb5cc81660388cfcc1def96d4e2e91643534bb2a4860017ad1cb46",
+      "contexts": "29378ab17ce884314a3ff079e80e0da1109b20ec3dd556c2fe02f74e73fb0285",
+      "pricing": "c283bb5a54c741ac9b358abc0443ee2ba1def6123691bd793337c5dc077a24a4",
+      "bank_manifest": "0f4bbdd60209476c85513912ad5de139c0a772d29398a3640e40db17a5453521",
+      "questions": "bba5e5eada7dc2650ce479521236b0f3cfb06435531e1a7e9544c9aa8a3753d1",
+      "gold": "963dac3938cb2f0d87f423a9c2fffbbdde4cd1f6618a9d324188d8a87e6004bb",
+      "runner": "1fc9adad4f46fef375b33df97fa9c4d19bb60b25762b3a04f74da31848799dea",
+      "helpers": "cc418935db481ac31c2594c1b326e10969002427a07fda3e8fde3ec961d541ef",
+      "bank_reader": "74508df82ce0d6c981dbdac5a35b80a2a9a8d9099665cb86c8e767f09be4f588",
+      "rag_code": "601b7c123d44cb81933c960a79d91fd06b5fea3733037728a2c65eb7f0968b89",
+      "retrieval_code": "7966669f17c828c1ec0e6e56ad500786fd80a223b46f42e1ac069502fd5459f0",
+      "llm_code": "70b43f6db1251e8e34a33bc8f8cb3cc5a3914a9c492f08a3702397c76c5c783b"
+    },
+    "post_run_default_changes_are_not_executed_experiment_code": true
+  },
+  "integration_decision": {
+    "selected_generator": "qwen/qwen3.8-27b",
+    "default_retrieval": "hybrid",
+    "default_embedder": "bge-m3",
+    "default_reranker": "off",
+    "reranker_candidate": "bge-m3",
+    "baseline_acceptable": {
+      "pass": 43,
+      "fail": 7,
+      "pending": 0,
+      "denominator": 50,
+      "rate": 0.86
+    },
+    "bge_acceptable": {
+      "pass": 45,
+      "fail": 5,
+      "pending": 0,
+      "denominator": 50,
+      "rate": 0.9
+    },
+    "baseline_supported_claims_rate": 0.975609756097561,
+    "bge_supported_claims_rate": 0.968421052631579,
+    "grounding_nonregression_gate_passed": false,
+    "reason": "The design document requires no regression in claim support before enabling a reranker. The accepted-answer count rose43→45 but supported-claim rate fell80/82→92/95; keep baseline by default and retain BGE as an explicit experimental option.",
+    "test_inference_runs": 0,
+    "experimental_candidate_retained": true,
+    "scope": "conservative observed-metric gate; no statistically proven degradation claim"
+  },
+  "executed_code_archive": "research/artifacts/hw3-dates-v2/code-at-run/",
+  "dev_evaluation": {
+    "scope": "200 development assessments only; no questions, answers, source excerpts, raw reviews or closed-test labels",
+    "criteria_values": [
+      "pass",
+      "fail",
+      "not_applicable"
+    ],
+    "claim_support_definition": "review claim supported AND citations admissible",
+    "rows": [
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-001",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-003",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 4
+        },
+        "admissibly_supported_claims": 4,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-005",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-014",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-015",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-017",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-018",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-020",
+        "expected_action": "answer",
+        "actual_action": "insufficient_evidence",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "fail",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "missing": 1
+        },
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-023",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-025",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 3
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-038",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-039",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-041",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-042",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-044",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-045",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-046",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-048",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-049",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-052",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-054",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-056",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-060",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-062",
+        "expected_action": "answer",
+        "actual_action": "insufficient_evidence",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "fail",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "missing": 3
+        },
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-065",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-066",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-067",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-070",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "fail",
+          "temporal_correctness": "fail",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "unsupported": 1
+        },
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-073",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-075",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-086",
+        "expected_action": "answer",
+        "actual_action": "insufficient_evidence",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "fail",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "missing": 2
+        },
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-087",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-088",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-089",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-092",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-096",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-097",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 3
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-100",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-102",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-105",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-106",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-107",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 4
+        },
+        "admissibly_supported_claims": 4,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-108",
+        "expected_action": "needs_clarification",
+        "actual_action": "answered",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "not_applicable",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-109",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-110",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-111",
+        "expected_action": "answer",
+        "actual_action": "insufficient_evidence",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "fail",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "missing": 2
+        },
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-112",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-120",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "fail",
+          "groundedness": "fail",
+          "temporal_correctness": "pass",
+          "completeness": "fail",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1,
+          "wrong": 1
+        },
+        "claims": {
+          "supported": 1,
+          "unsupported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-121",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_qwen38",
+        "qid": "nr-122",
+        "expected_action": "needs_clarification",
+        "actual_action": "needs_clarification",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-001",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-003",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-005",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-014",
+        "expected_action": "answer",
+        "actual_action": "insufficient_evidence",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "fail",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "fail"
+        },
+        "facts": {
+          "missing": 2
+        },
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-015",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-017",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-018",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-020",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-023",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-025",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 3
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-038",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-039",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-041",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-042",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-044",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-045",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-046",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-048",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-049",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-052",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-054",
+        "expected_action": "answer",
+        "actual_action": "insufficient_evidence",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "fail",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "missing": 1
+        },
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-056",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-060",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-062",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "fail",
+          "groundedness": "fail",
+          "temporal_correctness": "pass",
+          "completeness": "fail",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2,
+          "wrong": 1
+        },
+        "claims": {
+          "supported": 1,
+          "contradicted": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-065",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-066",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-067",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-070",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "fail",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "missing": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-073",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-075",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-086",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-087",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-088",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-089",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-092",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-096",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-097",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 3
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-100",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-102",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "answered",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "fail",
+          "groundedness": "fail",
+          "temporal_correctness": "fail",
+          "completeness": "not_applicable",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {
+          "contradicted": 1
+        },
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-105",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-106",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-107",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-108",
+        "expected_action": "needs_clarification",
+        "actual_action": "answered",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "not_applicable",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-109",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-110",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "fail",
+          "groundedness": "fail",
+          "temporal_correctness": "fail",
+          "completeness": "fail",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1,
+          "wrong": 1
+        },
+        "claims": {
+          "supported": 1,
+          "contradicted": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-111",
+        "expected_action": "answer",
+        "actual_action": "insufficient_evidence",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "fail",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "fail"
+        },
+        "facts": {
+          "missing": 2
+        },
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-112",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-120",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-121",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen36",
+        "qid": "nr-122",
+        "expected_action": "needs_clarification",
+        "actual_action": "insufficient_evidence",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "fail"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-001",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-003",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 4
+        },
+        "admissibly_supported_claims": 4,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-005",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-014",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-015",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-017",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-018",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-020",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-023",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-025",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 3
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-038",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-039",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-041",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "fail",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1,
+          "unsupported": 2
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-042",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-044",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-045",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-046",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-048",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-049",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-052",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-054",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-056",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-060",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-062",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "fail",
+          "groundedness": "fail",
+          "temporal_correctness": "pass",
+          "completeness": "fail",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2,
+          "wrong": 1
+        },
+        "claims": {
+          "supported": 2,
+          "contradicted": 1
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-065",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-066",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-067",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-070",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-073",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-075",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-086",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-087",
+        "expected_action": "answer",
+        "actual_action": "error",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "fail",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "fail"
+        },
+        "facts": {
+          "missing": 2
+        },
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": [
+          "execution_error"
+        ]
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-088",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-089",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-092",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-096",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-097",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 3
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-100",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-102",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "error",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "fail"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": [
+          "execution_error"
+        ]
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-105",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-106",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-107",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 4
+        },
+        "admissibly_supported_claims": 4,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-108",
+        "expected_action": "needs_clarification",
+        "actual_action": "answered",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "not_applicable",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "fail"
+        },
+        "facts": {},
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-109",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-110",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-111",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-112",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-120",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-121",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_qwen38",
+        "qid": "nr-122",
+        "expected_action": "needs_clarification",
+        "actual_action": "needs_clarification",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-001",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-003",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-005",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-014",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-015",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-017",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-018",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-020",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-023",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-025",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 3
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-038",
+        "expected_action": "answer",
+        "actual_action": "error",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "fail",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "fail"
+        },
+        "facts": {
+          "missing": 2
+        },
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": [
+          "execution_error"
+        ]
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-039",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-041",
+        "expected_action": "answer",
+        "actual_action": "error",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "fail",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "fail"
+        },
+        "facts": {
+          "missing": 1
+        },
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": [
+          "execution_error"
+        ]
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-042",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-044",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-045",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-046",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-048",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-049",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-052",
+        "expected_action": "answer",
+        "actual_action": "error",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "fail",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "fail"
+        },
+        "facts": {
+          "missing": 2
+        },
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": [
+          "execution_error"
+        ]
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-054",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-056",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-060",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-062",
+        "expected_action": "answer",
+        "actual_action": "error",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "fail",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "fail"
+        },
+        "facts": {
+          "missing": 3
+        },
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": [
+          "execution_error"
+        ]
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-065",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-066",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-067",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-070",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-073",
+        "expected_action": "answer",
+        "actual_action": "error",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "fail",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "fail"
+        },
+        "facts": {
+          "missing": 2
+        },
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": [
+          "execution_error"
+        ]
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-075",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-086",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-087",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-088",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 3
+        },
+        "admissibly_supported_claims": 3,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-089",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-092",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-096",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-097",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 3
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-100",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-102",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-105",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-106",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-107",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-108",
+        "expected_action": "needs_clarification",
+        "actual_action": "answered",
+        "acceptable": false,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "not_applicable",
+          "action_appropriateness": "fail",
+          "relevance_clarity": "fail"
+        },
+        "facts": {},
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-109",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-110",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-111",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-112",
+        "expected_action": "insufficient_evidence",
+        "actual_action": "insufficient_evidence",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-120",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 2
+        },
+        "claims": {
+          "supported": 2
+        },
+        "admissibly_supported_claims": 2,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-121",
+        "expected_action": "answer",
+        "actual_action": "answered",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "pass",
+          "groundedness": "pass",
+          "temporal_correctness": "pass",
+          "completeness": "pass",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {
+          "correct": 1
+        },
+        "claims": {
+          "supported": 1
+        },
+        "admissibly_supported_claims": 1,
+        "deterministic_violation_codes": []
+      },
+      {
+        "configuration": "hybrid_bge_gemma4",
+        "qid": "nr-122",
+        "expected_action": "needs_clarification",
+        "actual_action": "needs_clarification",
+        "acceptable": true,
+        "criteria": {
+          "factual_correctness": "not_applicable",
+          "groundedness": "not_applicable",
+          "temporal_correctness": "not_applicable",
+          "completeness": "not_applicable",
+          "action_appropriateness": "pass",
+          "relevance_clarity": "pass"
+        },
+        "facts": {},
+        "claims": {},
+        "admissibly_supported_claims": 0,
+        "deterministic_violation_codes": []
+      }
+    ]
+  },
+  "embedding_comparison": {
+    "scope": "Hybrid retrieval on the same 50 development questions; 43 answerable, 77 seed facts, 37 positive groups",
+    "protocol_sha256": "236d21bbb991dbaec922c22129302358572c1624ced0b0ddb33efdeac58f5cfb",
+    "index_sha256": "a9fa6559c3eb5cc81660388cfcc1def96d4e2e91643534bb2a4860017ad1cb46",
+    "bank_manifest_sha256": "0f4bbdd60209476c85513912ad5de139c0a772d29398a3640e40db17a5453521",
+    "primary_metric": "seed_fact_recall@context",
+    "reranker": null,
+    "freshness": "off",
+    "generator_calls": 0,
+    "test_inference_runs": 0,
+    "bge_top20_and_context_match_prior_run_queries": 50,
+    "arms": {
+      "bge-m3": {
+        "encoder": {
+          "model": "BAAI/bge-m3",
+          "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+          "query_prefix": "",
+          "passage_prefix": "",
+          "normalized": true,
+          "device": "mps:0",
+          "parameter_dtype": "torch.float32",
+          "max_query_tokens": 58,
+          "max_seq_length": 8192
+        },
+        "vector_shape": [
+          196635,
+          1024
+        ],
+        "vectors_sha256": "249493ee81c79cc38e7d3d503771a6ae14d0f1fbb589cfa0824d0a0592f1f8a3",
+        "question_macro": {
+          "seed_fact_recall@5": 0.813953488372093,
+          "seed_fact_recall@10": 0.9186046511627907,
+          "seed_fact_recall@20": 0.9767441860465116,
+          "seed_fact_recall@context": 0.8953488372093024,
+          "all_seed_facts@20": 0.9767441860465116,
+          "all_seed_facts_in_context": 0.8837209302325582
+        },
+        "fact_micro": {
+          "seed_fact_recall@5": 0.8051948051948052,
+          "seed_fact_recall@10": 0.9090909090909091,
+          "seed_fact_recall@20": 0.974025974025974,
+          "seed_fact_recall@context": 0.8831168831168831
+        },
+        "complete_contexts": 38,
+        "latency_all": {
+          "n": 50,
+          "p50_ms": 988.7274164939299,
+          "p95_ms": 1147.6913109305315
+        },
+        "latency_after_first": {
+          "n": 49,
+          "p50_ms": 984.9396659992635,
+          "p95_ms": 1135.2101172087712
+        },
+        "first_search_ms": 4632.318416959606,
+        "encoder_load_ms": 7375.491249957122
+      },
+      "e5-small": {
+        "encoder": {
+          "model": "intfloat/multilingual-e5-small",
+          "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+          "query_prefix": "query: ",
+          "passage_prefix": "passage: ",
+          "normalized": true,
+          "device": "mps:0",
+          "parameter_dtype": "torch.float32",
+          "max_query_tokens": 61,
+          "max_seq_length": 512
+        },
+        "vector_shape": [
+          196635,
+          384
+        ],
+        "vectors_sha256": "2ae6133885a69d6bf761bb26d139a48932ecb18bf9990946bd80f32e8fedaff2",
+        "question_macro": {
+          "seed_fact_recall@5": 0.7325581395348837,
+          "seed_fact_recall@10": 0.9418604651162791,
+          "seed_fact_recall@20": 0.9651162790697675,
+          "seed_fact_recall@context": 0.8604651162790697,
+          "all_seed_facts@20": 0.9534883720930233,
+          "all_seed_facts_in_context": 0.8372093023255814
+        },
+        "fact_micro": {
+          "seed_fact_recall@5": 0.7402597402597403,
+          "seed_fact_recall@10": 0.935064935064935,
+          "seed_fact_recall@20": 0.948051948051948,
+          "seed_fact_recall@context": 0.8441558441558441
+        },
+        "complete_contexts": 36,
+        "latency_all": {
+          "n": 50,
+          "p50_ms": 946.2817920139059,
+          "p95_ms": 1114.3412956153043
+        },
+        "latency_after_first": {
+          "n": 49,
+          "p50_ms": 941.8821249855682,
+          "p95_ms": 1115.1992997620255
+        },
+        "first_search_ms": 1050.7517920341343,
+        "encoder_load_ms": 4234.061124967411
+      },
+      "e5-base": {
+        "encoder": {
+          "model": "intfloat/multilingual-e5-base",
+          "revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+          "query_prefix": "query: ",
+          "passage_prefix": "passage: ",
+          "normalized": true,
+          "device": "mps:0",
+          "parameter_dtype": "torch.float32",
+          "max_query_tokens": 61,
+          "max_seq_length": 512
+        },
+        "vector_shape": [
+          196635,
+          768
+        ],
+        "vectors_sha256": "c5f3f613dadd2024fc709d9df037a79b48f6178bd283488a6d2a10ba5c8116f5",
+        "question_macro": {
+          "seed_fact_recall@5": 0.7093023255813954,
+          "seed_fact_recall@10": 0.9186046511627907,
+          "seed_fact_recall@20": 0.9651162790697675,
+          "seed_fact_recall@context": 0.8953488372093024,
+          "all_seed_facts@20": 0.9534883720930233,
+          "all_seed_facts_in_context": 0.8837209302325582
+        },
+        "fact_micro": {
+          "seed_fact_recall@5": 0.7142857142857143,
+          "seed_fact_recall@10": 0.9090909090909091,
+          "seed_fact_recall@20": 0.961038961038961,
+          "seed_fact_recall@context": 0.8961038961038961
+        },
+        "complete_contexts": 38,
+        "latency_all": {
+          "n": 50,
+          "p50_ms": 949.5582920499146,
+          "p95_ms": 1117.1999284764752
+        },
+        "latency_after_first": {
+          "n": 49,
+          "p50_ms": 949.0214170655236,
+          "p95_ms": 1111.6844077594578
+        },
+        "first_search_ms": 1654.0879999520257,
+        "encoder_load_ms": 177863.37104195263
+      }
+    },
+    "paired_vs_bge_m3": {
+      "e5-small": {
+        "direction": "intfloat/multilingual-e5-small minus BAAI/bge-m3",
+        "groups": 37,
+        "questions": 43,
+        "group_key": "split_group",
+        "resamples": 10000,
+        "seed": 20261205,
+        "estimand": "question-macro paired difference; cluster resampling",
+        "metrics": {
+          "seed_fact_recall@5": {
+            "delta": -0.08139534883720934,
+            "percentile_ci95": [
+              -0.17391304347826086,
+              0.0
+            ]
+          },
+          "seed_fact_recall@10": {
+            "delta": 0.023255813953488413,
+            "percentile_ci95": [
+              0.0,
+              0.07142857142857142
+            ]
+          },
+          "seed_fact_recall@20": {
+            "delta": -0.011627906976744096,
+            "percentile_ci95": [
+              -0.07142857142857142,
+              0.03260869565217391
+            ]
+          },
+          "seed_fact_recall@context": {
+            "delta": -0.03488372093023262,
+            "percentile_ci95": [
+              -0.11627906976744186,
+              0.047619047619047616
+            ]
+          },
+          "all_seed_facts@20": {
+            "delta": -0.023255813953488302,
+            "percentile_ci95": [
+              -0.075,
+              0.0
+            ]
+          },
+          "all_seed_facts_in_context": {
+            "delta": -0.046511627906976716,
+            "percentile_ci95": [
+              -0.13636363636363635,
+              0.045454545454545456
+            ]
+          }
+        }
+      },
+      "e5-base": {
+        "direction": "intfloat/multilingual-e5-base minus BAAI/bge-m3",
+        "groups": 37,
+        "questions": 43,
+        "group_key": "split_group",
+        "resamples": 10000,
+        "seed": 20261205,
+        "estimand": "question-macro paired difference; cluster resampling",
+        "metrics": {
+          "seed_fact_recall@5": {
+            "delta": -0.10465116279069764,
+            "percentile_ci95": [
+              -0.20513392857142856,
+              -0.023255813953488372
+            ]
+          },
+          "seed_fact_recall@10": {
+            "delta": 0.0,
+            "percentile_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "seed_fact_recall@20": {
+            "delta": -0.011627906976744096,
+            "percentile_ci95": [
+              -0.03571428571428571,
+              0.0
+            ]
+          },
+          "seed_fact_recall@context": {
+            "delta": 0.0,
+            "percentile_ci95": [
+              -0.06980897009966773,
+              0.06976744186046512
+            ]
+          },
+          "all_seed_facts@20": {
+            "delta": -0.023255813953488302,
+            "percentile_ci95": [
+              -0.07142857142857142,
+              0.0
+            ]
+          },
+          "all_seed_facts_in_context": {
+            "delta": 0.0,
+            "percentile_ci95": [
+              -0.06980897009966773,
+              0.06976744186046512
+            ]
+          }
+        }
+      }
+    },
+    "code_sha256": {
+      "runner": "46671efde030755bbfcef1a72067b256de4b4d81ba8767d13f589391fcf87ff5",
+      "retrieval": "7966669f17c828c1ec0e6e56ad500786fd80a223b46f42e1ac069502fd5459f0",
+      "context": "08c0daab0ddc66c2ecc9808f3a9fb5fb9ff32a2cb118245a549883f4f2d78386",
+      "coverage_helper": "2b04edce62cebb13905a7ef12557cd2e646e4716fa644a1ed22f869c7f1eab9a"
+    },
+    "retained_answer_validated_encoder": "bge-m3"
+  }
+}
