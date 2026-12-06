@@ -38,5 +38,7 @@ jobs:
         run: python -m ruff format --check .
       - name: Test
         run: python -m unittest discover -s tests
+      - name: Test development experiment tools
+        run: python -m unittest discover -s research/experiments/analysis
       - name: Run all pre-commit hooks
         run: python -m pre_commit run --all-files --show-diff-on-failure

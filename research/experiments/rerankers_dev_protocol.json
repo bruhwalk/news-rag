@@ -1,0 +1,120 @@
+{
+  "schema_version": "hw3-rerankers-dev-v1",
+  "registered_before_model_runs": true,
+  "candidate_pool": "artifacts/hw3-retrieval-latency-fix/hybrid-after-pass2.json",
+  "candidate_pool_sha256": "ce9984531645f93b30ad1cc999dbf8c7bc29e5c5da9dc6e5788d85ec88c37c27",
+  "bank_manifest_sha256": "e9238dae24406c8dfdb201cc31d56dd4447087a997c0e071f020b0113ed28ac5",
+  "index_sha256": "a0572f45b77b3171832f0fc15bdfbf546b1b3fa8778aa6ad7b08a27ccf40c565",
+  "dev_ids": [
+    "nr-001",
+    "nr-003",
+    "nr-005",
+    "nr-014",
+    "nr-015",
+    "nr-017",
+    "nr-018",
+    "nr-020",
+    "nr-023",
+    "nr-025",
+    "nr-038",
+    "nr-039",
+    "nr-041",
+    "nr-042",
+    "nr-044",
+    "nr-045",
+    "nr-046",
+    "nr-048",
+    "nr-049",
+    "nr-052",
+    "nr-054",
+    "nr-056",
+    "nr-060",
+    "nr-062",
+    "nr-065",
+    "nr-066",
+    "nr-067",
+    "nr-070",
+    "nr-073",
+    "nr-075",
+    "nr-086",
+    "nr-087",
+    "nr-088",
+    "nr-089",
+    "nr-092",
+    "nr-096",
+    "nr-097",
+    "nr-100",
+    "nr-102",
+    "nr-105",
+    "nr-106",
+    "nr-107",
+    "nr-108",
+    "nr-109",
+    "nr-110",
+    "nr-111",
+    "nr-112",
+    "nr-120",
+    "nr-121",
+    "nr-122"
+  ],
+  "positive_questions": 40,
+  "positive_facts": 73,
+  "positive_groups": 36,
+  "candidate_depth": 20,
+  "context": {
+    "fragments": 8,
+    "characters": 17000
+  },
+  "time_decay": false,
+  "prediction_batch_size": 32,
+  "arms": [
+    "none",
+    "qwen3-0.6b",
+    "bge-m3"
+  ],
+  "models": {
+    "qwen3-0.6b": [
+      "Qwen/Qwen3-Reranker-0.6B",
+      "e61197ed45024b0ed8a2d74b80b4d909f1255473"
+    ],
+    "bge-m3": [
+      "BAAI/bge-reranker-v2-m3",
+      "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+    ]
+  },
+  "scoring": "Production CrossEncoder.predict on (question, whole original excerpt). Qwen explicit FP32/eager for detected MPS left-padding SDPA numerical failure; BGE native configuration. No quantization. Stable ties preserve input Hybrid rank.",
+  "qwen_adapter": "Pinned ST-native Transformer text-generation + LogitScore(yes-no), default query instruction and chat template; verify live structure before formal dev scoring.",
+  "synthetic_precheck": "One artificial relevant/irrelevant pair per model before dev; never use test questions.",
+  "selection_metric": "Full registered seed fact context count, then macro fact coverage; lower p95/simplicity if tied. Top20 recall is invariant.",
+  "limitations": [
+    "Incomplete alternative evidence labels; no answer-quality claim from seed coverage.",
+    "Reranker stage latency excludes retrieval, generation and model setup.",
+    "No model API, judge, generator or closed test inference."
+  ],
+  "adapter_sources": [
+    "https://huggingface.co/Qwen/Qwen3-Reranker-0.6B/blob/e61197ed45024b0ed8a2d74b80b4d909f1255473/README.md",
+    "https://huggingface.co/Qwen/Qwen3-Reranker-0.6B/blob/e61197ed45024b0ed8a2d74b80b4d909f1255473/config_sentence_transformers.json",
+    "https://huggingface.co/Qwen/Qwen3-Reranker-0.6B/blob/e61197ed45024b0ed8a2d74b80b4d909f1255473/chat_template.jinja",
+    "https://huggingface.co/BAAI/bge-reranker-v2-m3/blob/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/README.md"
+  ],
+  "selection_rule": {
+    "primary": "maximize full_seed_context_questions among40positive",
+    "secondary": "maximize question_macro.seed_fact_recall@context",
+    "eligibility": "macro seed FactRecall@context must not be lower than none",
+    "tie_break": "lower reranker p95; prefer simplicity of none when quality ties",
+    "decision_scope": "development candidate for subsequent generation; final MVP inclusion requires answer rubric and full-RAG latency/cost"
+  },
+  "token_preflight": "Before timed dev scoring: untruncated native Qwen chat-template / BGE pair-tokenizer lengths for all880 candidatepairs; compare exact IDs with native preprocessor after removing padding. Fail on truncation or template mismatch; no scoring/length overrides.",
+  "qwen_backend": {
+    "parameter_dtype": "torch.float32",
+    "attention_implementation": "eager",
+    "reason": "Synthetic padded causal SDPA produced NaN on MPS at both bf16/fp32; eager FP32 was finite across length/padding variants and matched CPU FP32 ranking."
+  },
+  "synthetic_numerical_probe": {
+    "artifact": "artifacts/hw3-rerankers-dev/v3/checks/qwen-padding-probe.json",
+    "sha256": "dad03698ae93c37db88a4dafea47f5d2e3ff7d4abbf36111df66e624d82b3c51",
+    "finite_all_fp32_eager_MPS": true,
+    "CPU_FP32_ranking_agreement_all_cases": true,
+    "max_abs_score_difference": 4.38690185546875e-05
+  }
+}

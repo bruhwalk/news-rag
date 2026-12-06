@@ -1,5 +1,6 @@
 import json
 import re
+import sqlite3
 import unittest
 from contextlib import closing
 from hashlib import sha256
@@ -8,6 +9,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 from news_rag.retrieval import (
+    AVAILABILITY_POLICY,
     E5_MAX_TOKENS,
     E5_PASSAGE_PREFIX,
     WEB_CHUNK_CHARS,
@@ -200,45 +202,108 @@ class RetrievalTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 search(db, "пошлина", as_of=OBSERVED)
 
-    def test_initial_archive_uses_publication_and_latest_trade_date(self):
+    def test_first_archive_uses_publication_and_latest_trade_calendar_day(self):
         folder = Path(self.enterContext(TemporaryDirectory()))
         tg, web, index = (folder / name for name in ("tg", "web", "index"))
         post = telegram(1, "Пошлина для Telegram.", "interfaxonline")
         post["metadata"]["edited_at"] = OBSERVED
-        dated = trade(1, "Пошлина с датой.")
+        dated = trade(1, "Пошлина с календарной меткой.")
         dated["metadata"]["records"] = [{"dates": "2026-09-17"}]
-        conflict = trade(2, "Пошлина с расхождением.")
+        conflict = trade(2, "Пошлина с расхождением меток.")
         conflict["metadata"]["records"] = [
             {"dates": "2026-09-18"},
             {"dates": ""},
+            {"dates": None},
+            {"dates": "invalid"},
             {"dates": "2026-09-17"},
         ]
+        known = trade(3, "Пошлина с подтверждённой датой публикации.")
+        known["published_at"] = "2026-09-18T12:00:00Z"
+        known["metadata"]["records"] = [{"dates": "2026-09-19"}]
         write_jsonl(tg, [post])
-        write_jsonl(web, [dated, conflict])
-        build_index(index, tg, web)
+        write_jsonl(web, [dated, conflict, known])
+        info = build_index(index, tg, web)
+        self.assertEqual(AVAILABILITY_POLICY, "first-version-by-publication-v2")
+        self.assertEqual(info["availability_policy"], AVAILABILITY_POLICY)
         with closing(open_index(index)) as db:
             self.assertEqual(
-                [h["id"] for h in search(db, "пошлина", as_of=PUBLISHED)], [post["id"]]
+                [hit["id"] for hit in search(db, "пошлина", as_of=PUBLISHED)], [post["id"]]
             )
             self.assertIsNone(coverage(db, PUBLISHED)["telegram"]["observed_at"])
-            self.assertEqual(
-                [
-                    h["id"]
-                    for h in search(
-                        db, "пошлина", as_of="2026-09-17T23:59:59.999999+03:00", corpus="trade"
-                    )
-                ],
-                [dated["id"]],
-            )
-            hits = search(
+            before_end = "2026-09-17T23:59:59.999998+03:00"
+            day_end = "2026-09-17T23:59:59.999999+03:00"
+            self.assertEqual(search(db, "пошлина", as_of=before_end, corpus="trade"), [])
+            hits = search(db, "пошлина", as_of=day_end, corpus="trade")
+            self.assertEqual([hit["id"] for hit in hits], [dated["id"]])
+            self.assertEqual(hits[0]["published_at"], "2026-09-17T20:59:59.999999+00:00")
+            filtered = search(
                 db,
                 "пошлина",
                 as_of="2026-09-18T23:59:59.999999+03:00",
                 corpus="trade",
                 publication_from="2026-09-18T00:00:00+03:00",
+                publication_to="2026-09-19T00:00:00+03:00",
             )
-            self.assertEqual([h["id"] for h in hits], [conflict["id"]])
-            self.assertEqual(hits[0]["published_at"], "2026-09-18T20:59:59.999999+00:00")
+            self.assertEqual({hit["id"] for hit in filtered}, {conflict["id"], known["id"]})
+            by_id = {hit["id"]: hit for hit in filtered}
+            self.assertEqual(
+                by_id[conflict["id"]]["published_at"], "2026-09-18T20:59:59.999999+00:00"
+            )
+            self.assertEqual(
+                by_id[known["id"]]["published_at"], known["published_at"].replace("Z", "+00:00")
+            )
+
+    def test_unknown_publication_uses_observation_and_no_time_stays_unavailable(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        tg, web, index = (folder / name for name in ("tg", "web", "index"))
+        post = telegram(1, "Пошлина с публикацией без наблюдения.", "interfaxonline")
+        post["metadata"].pop("observed_at")
+        observed = trade(1, "Пошлина без даты публикации.")
+        observed["metadata"]["records"] = [{"dates": "invalid"}, {"dates": None}]
+        unknown = trade(2, "Пошлина без известных дат.")
+        unknown["metadata"].pop("observed_at")
+        write_jsonl(tg, [post])
+        write_jsonl(web, [observed, unknown])
+        build_index(index, tg, web)
+        with closing(open_index(index)) as db:
+            self.assertEqual(
+                [hit["id"] for hit in search(db, "пошлина", as_of=PUBLISHED)], [post["id"]]
+            )
+            hits = search(db, "пошлина", as_of=OBSERVED)
+            self.assertEqual({hit["id"] for hit in hits}, {post["id"], observed["id"]})
+            self.assertNotIn(unknown["id"], {hit["id"] for hit in search(db, "пошлина")})
+
+    def test_search_rejects_legacy_availability_policy(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        for policy in (None, "observed-version-v1"):
+            with self.subTest(policy=policy):
+                index = folder / ("missing.db" if policy is None else "legacy.db")
+                index.write_bytes(self.index.read_bytes())
+                with sqlite3.connect(index) as db:
+                    info = snapshot(db)
+                    info["availability_policy"] = policy
+                    db.execute("UPDATE snapshot SET metadata = ?", (json.dumps(info),))
+                with (
+                    closing(open_index(index)) as db,
+                    self.assertRaisesRegex(ValueError, "first-version-by-publication-v2"),
+                ):
+                    search(db, "пошлина", as_of=OBSERVED)
+
+    def test_search_without_cutoff_rejects_unsupported_index_format(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        for index_format in (1, 3):
+            with self.subTest(format=index_format):
+                index = folder / f"format-{index_format}.db"
+                index.write_bytes(self.index.read_bytes())
+                with sqlite3.connect(index) as db:
+                    info = snapshot(db)
+                    info["format"] = index_format
+                    db.execute("UPDATE snapshot SET metadata = ?", (json.dumps(info),))
+                with (
+                    closing(open_index(index)) as db,
+                    self.assertRaisesRegex(ValueError, "first-version-by-publication-v2"),
+                ):
+                    search(db, "экспорт")
 
     def test_fusion_combines_ranks_independently_of_raw_score_scale(self):
         bm25 = {1: -3.0, 2: -1.0, 3: -0.5}

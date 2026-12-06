@@ -29,6 +29,7 @@ from pydantic import (
 
 from .llm import DEFAULT_MODEL, MAX_OUTPUT_TOKENS, ChatClient, LLMError, load_settings
 from .retrieval import (
+    AVAILABILITY_POLICY,
     EMBEDDERS,
     INDEX,
     check_vectors,
@@ -214,10 +215,14 @@ def cross_encoder(name="qwen3-0.6b"):
     from sentence_transformers import CrossEncoder
 
     model, revision = RERANKERS[name]
+    model_kwargs = {"use_safetensors": True}
+    if name == "qwen3-0.6b":
+        # Padded causal SDPA can produce NaN on MPS; keep one stable scoring path.
+        model_kwargs.update(dtype="float32", attn_implementation="eager")
     options = {
         "revision": revision,
         "trust_remote_code": False,
-        "model_kwargs": {"use_safetensors": True},
+        "model_kwargs": model_kwargs,
     }
     try:
         return CrossEncoder(model, local_files_only=True, **options)
@@ -229,7 +234,13 @@ def rerank(question, hits, name):
     scores = cross_encoder(name).predict(
         [(question, hit["text"]) for hit in hits], show_progress_bar=False
     )
-    ranked = sorted(zip(scores, hits, strict=True), key=lambda pair: -float(pair[0]))
+    try:
+        scores = [float(score) for score in scores]
+    except (TypeError, ValueError, OverflowError) as error:
+        raise RuntimeError("Реранкер вернул некорректные оценки.") from error
+    if len(scores) != len(hits) or not all(math.isfinite(score) for score in scores):
+        raise RuntimeError("Реранкер вернул некорректные оценки.")
+    ranked = sorted(zip(scores, hits, strict=True), key=lambda pair: -pair[0])
     return [hit for _, hit in ranked]
 
 
@@ -291,7 +302,7 @@ class RAG:
     @classmethod
     def from_env(cls):
         load_settings()
-        reranker = os.getenv("NEWS_RAG_RERANKER", "qwen3-0.6b")
+        reranker = os.getenv("NEWS_RAG_RERANKER", "off")
         if reranker not in {"off", *RERANKERS}:
             raise ValueError("NEWS_RAG_RERANKER: используйте off, qwen3-0.6b или bge-m3.")
         return cls(
@@ -310,7 +321,11 @@ class RAG:
             index = self.index.resolve()
             with closing(open_index(index)) as db:
                 info = snapshot(db)
-                index_ready = info["format"] >= 2 and info.get("source_freshness") == 1
+                index_ready = (
+                    info["format"] == 2
+                    and info.get("source_freshness") == 1
+                    and info.get("availability_policy") == AVAILABILITY_POLICY
+                )
                 if index_ready and self.mode != "bm25":
                     check_vectors(index, info, self.embedder)
         except (OSError, sqlite3.Error, ValueError, KeyError, TypeError):
@@ -408,8 +423,13 @@ class RAG:
             info = snapshot(db)
             if snapshot_id is not None and info["id"] != snapshot_id:
                 raise ValueError("ID индекса не совпадает со снимком эксперимента.")
-            if info.get("format", 1) < 2:
+            if info.get("format") != 2:
                 raise RAGError(503, "Для ответа пересоберите индекс с поддержкой версий.")
+            if info.get("availability_policy") != AVAILABILITY_POLICY:
+                raise RAGError(
+                    503,
+                    "Пересоберите индекс с временной политикой first-version-by-publication-v2.",
+                )
             if info.get("source_freshness") != 1:
                 raise RAGError(503, "Пересоберите индекс для контроля свежести по источникам.")
             if info.get("build_as_of") and as_of < datetime.fromisoformat(info["build_as_of"]):
@@ -436,14 +456,10 @@ class RAG:
                 "stale": stale,
                 "window_days": self.recent_window.total_seconds() / 86400 if latest else None,
                 "max_lag_hours": self.max_lag.total_seconds() / 3600,
-                "limitations": (
-                    [
-                        "Первый сохранённый текст считается доступным с публикации.",
-                        "Время публикации Trade может быть известно только с точностью до дня.",
-                    ]
-                    if info.get("availability_policy")
-                    else ["Доступность версий определяется временем наблюдения."]
-                ),
+                "limitations": [
+                    "Первый сохранённый текст считается доступным с публикации.",
+                    "Время публикации Trade может быть известно только с точностью до дня.",
+                ],
             }
             trace["snapshot"] = info
             if request.period and request.period.kind == "event":

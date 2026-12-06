@@ -13,6 +13,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
+AVAILABILITY_POLICY = "first-version-by-publication-v2"
 INDEX = Path("data/index/news-mvp.sqlite3")
 TELEGRAM = Path("data/processed/telegram/news.jsonl")
 TRADE = Path("data/processed/trade_news/news.jsonl")
@@ -454,7 +455,7 @@ def build_index(
                 "id": uuid4().hex,
                 "format": 2,
                 "build_as_of": cutoff,
-                "availability_policy": "first-version-by-publication-v2",
+                "availability_policy": AVAILABILITY_POLICY,
                 "source_freshness": 1,
                 "source_reports": source_reports,
                 "web_chunk_chars": WEB_CHUNK_CHARS,
@@ -487,31 +488,30 @@ def time_filter(
         raise ValueError("Начало периода должно предшествовать концу.")
     if corpus is not None and corpus not in info["corpora"]:
         raise ValueError(f"Неизвестный корпус: {corpus}")
+    if info.get("format") != 2 or info.get("availability_policy") != AVAILABILITY_POLICY:
+        raise ValueError(
+            "Пересоберите индекс с временной политикой first-version-by-publication-v2."
+        )
     conditions = []
     params = []
-    if info["format"] == 2:
-        build_cutoff = info["build_as_of"]
-        if build_cutoff and cutoff and cutoff < build_cutoff:
-            raise ValueError(
-                "Срез построен на более позднюю дату. Соберите индекс на нужный as_of."
-            )
-        conditions.append("d.searchable = 1")
-        if cutoff:
-            conditions.append("d.available_at <= ?")
-            params.append(cutoff)
-        newer = "AND newer.available_at <= ?" if cutoff else ""
-        conditions.append(f"""
-            NOT EXISTS (
-                SELECT 1 FROM documents newer
-                WHERE newer.id = d.id
-                  AND newer.observed_at > COALESCE(d.observed_at, '')
-                  {newer}
-            )
-        """)
-        if cutoff:
-            params.append(cutoff)
-    elif any((cutoff, lower, upper, earliest_forward)):
-        raise ValueError("Для фильтров по времени пересоберите индекс в новом формате.")
+    build_cutoff = info["build_as_of"]
+    if build_cutoff and cutoff and cutoff < build_cutoff:
+        raise ValueError("Срез построен на более позднюю дату. Соберите индекс на нужный as_of.")
+    conditions.append("d.searchable = 1 AND d.available_at IS NOT NULL")
+    if cutoff:
+        conditions.append("d.available_at <= ?")
+        params.append(cutoff)
+    newer = "AND newer.available_at <= ?" if cutoff else ""
+    conditions.append(f"""
+        NOT EXISTS (
+            SELECT 1 FROM documents newer
+            WHERE newer.id = d.id
+              AND newer.observed_at > COALESCE(d.observed_at, '')
+              {newer}
+        )
+    """)
+    if cutoff:
+        params.append(cutoff)
 
     for value, clause in (
         (corpus, "d.corpus = ?"),
@@ -726,11 +726,16 @@ def load_encoder(spec, device):
 def cached_encoder(name, revision, device):
     from sentence_transformers import SentenceTransformer
 
+    # The official pinned BGE-M3 snapshot publishes only pytorch_model.bin.
+    # Keep weights-only deserialization; Transformers rejects unsupported Torch versions.
+    model_kwargs = {"use_safetensors": True}
+    if (name, revision) == EMBEDDERS["bge-m3"][:2]:
+        model_kwargs = {"use_safetensors": False, "weights_only": True}
     options = {
         "revision": revision,
         "device": device,
         "trust_remote_code": False,
-        "model_kwargs": {"use_safetensors": True},
+        "model_kwargs": model_kwargs,
     }
     try:
         return SentenceTransformer(name, local_files_only=True, **options)
@@ -798,11 +803,30 @@ def check_vectors(index, info, embedder):
     path = vector_path(index, embedder)
     if not (path / "vectors.npy").is_file():
         raise FileNotFoundError(f"Сначала соберите векторы командой embed: {path}")
-    meta = json.loads((path / "metadata.json").read_text(encoding="utf-8"))
+    metadata = path / "metadata.json"
+    meta = cached_vector_metadata(metadata, file_signature(metadata))
     expected = dict(model_spec(embedder), index_id=info["id"], chunks=info["chunks"])
     if not isinstance(meta, dict) or any(meta.get(key) != value for key, value in expected.items()):
         raise ValueError(f"Векторы не соответствуют индексу или эмбеддеру: {path}")
     return path
+
+
+def file_signature(path):
+    """Detect in-place edits and atomic replacement without reopening immutable artifacts."""
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
+@lru_cache(maxsize=8)
+def cached_vector_metadata(path, signature):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=2)
+def cached_vectors(path, signature, index_id, model, revision):
+    import numpy as np
+
+    return np.load(path, mmap_mode="r", allow_pickle=False)
 
 
 def dense(index, info, question, top, eligible, first, last, embedder, device):
@@ -810,7 +834,10 @@ def dense(index, info, question, top, eligible, first, last, embedder, device):
 
     path = check_vectors(index, info, embedder)
     spec = model_spec(embedder)
-    vectors = np.load(path / "vectors.npy", mmap_mode="r", allow_pickle=False)
+    matrix = path / "vectors.npy"
+    vectors = cached_vectors(
+        matrix, file_signature(matrix), info["id"], spec["model"], spec["revision"]
+    )
     model = load_encoder(spec, device)
     if vectors.shape != (info["chunks"], model.get_embedding_dimension()):
         raise ValueError(f"Неверный размер матрицы эмбеддингов: {path}")

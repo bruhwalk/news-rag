@@ -12,7 +12,7 @@ import httpx
 import truststore
 from dotenv import load_dotenv
 
-DEFAULT_MODEL = "qwen/qwen3.6-35b-a3b"
+DEFAULT_MODEL = "qwen/qwen3.8-27b"
 DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 MAX_OUTPUT_TOKENS = 1024
 

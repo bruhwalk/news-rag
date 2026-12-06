@@ -1,5 +1,6 @@
 import json
 import os
+import sqlite3
 import unittest
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
@@ -7,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from news_rag.rag import RAG, Ask, RAGError, rerank_bge, rerank_qwen
+from news_rag.rag import RAG, Ask, RAGError, rerank_bge
 from news_rag.retrieval import (
     INDEX,
     build_index,
@@ -104,7 +105,7 @@ class RAGTests(unittest.TestCase):
         with patch("news_rag.rag.load_settings"), patch.dict(os.environ, clear=True):
             rag = RAG.from_env()
             self.assertEqual((rag.index, rag.mode, rag.embedder), (INDEX, "hybrid", "bge-m3"))
-            self.assertIs(rag.reranker, rerank_qwen)
+            self.assertIsNone(rag.reranker)
             self.assertEqual((rag.candidates, rag.context_size, rag.context_chars), (20, 8, 17000))
             os.environ.update(
                 NEWS_RAG_RETRIEVAL="dense", NEWS_RAG_RERANKER="bge-m3", NEWS_RAG_EMBEDDER="e5-small"
@@ -130,6 +131,56 @@ class RAGTests(unittest.TestCase):
             self.assertTrue(rag.health()["ready"])
             manifest.write_text(json.dumps(meta | {"revision": "other"}), encoding="utf-8")
             self.assertFalse(rag.health()["ready"])
+
+    def test_unsupported_snapshot_is_not_ready_and_cannot_answer(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        cases = (
+            ("missing-policy", {"availability_policy": None}, "first-version-by-publication-v2"),
+            (
+                "observed-policy",
+                {"availability_policy": "observed-version-v1"},
+                "first-version-by-publication-v2",
+            ),
+            ("format-1", {"format": 1}, "поддержкой версий"),
+            ("format-3", {"format": 3}, "поддержкой версий"),
+        )
+        for name, changes, message in cases:
+            with self.subTest(snapshot=name):
+                index = folder / f"{name}.db"
+                index.write_bytes(self.index.read_bytes())
+                with sqlite3.connect(index) as db:
+                    info = snapshot(db)
+                    info.update(changes)
+                    db.execute("UPDATE snapshot SET metadata = ?", (json.dumps(info),))
+                generator = RecordingGenerator()
+                rag = RAG(index, generator=generator)
+                self.assertFalse(rag.health()["ready"])
+                with self.assertRaisesRegex(RAGError, message) as error:
+                    rag.ask(Ask(question="Экспорт зерна?", as_of=CUTOFF))
+                self.assertEqual(error.exception.status_code, 503)
+                self.assertEqual(generator.calls, [])
+
+    def test_first_snapshot_uses_publication_and_exposes_the_assumption(self):
+        generator = RecordingGenerator()
+        pipeline = RAG(self.index, generator=generator)
+        publication = "2026-09-19T10:00:00+00:00"
+        with closing(open_index(self.index)) as db:
+            hit = next(
+                row
+                for row in search(db, "миллион тонн", as_of=publication)
+                if row["id"] == "tg:1:1"
+            )
+        result, _ = pipeline.run(
+            Ask(question="Объём экспорта зерна?", as_of=publication, freshness="off"),
+            context_ids=[hit["chunk_id"]],
+        )
+        self.assertEqual(result["status"], "answered")
+        self.assertEqual(result["sources"][0]["observed_at"], CUTOFF)
+        self.assertIn(
+            "Первый сохранённый текст считается доступным с публикации.",
+            result["freshness"]["limitations"],
+        )
+        self.assertEqual(len(generator.calls), 1)
 
     def test_time_filters_precede_top_k_and_cutoff_is_inclusive(self):
         generator = RecordingGenerator()
