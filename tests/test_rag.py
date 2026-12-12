@@ -101,6 +101,15 @@ class RAGTests(unittest.TestCase):
         trade.write_text("", encoding="utf-8")
         build_index(cls.index, tg, trade)
 
+    def test_warmup_exercises_configured_reranker_without_generation(self):
+        generator = RecordingGenerator()
+        with patch("news_rag.rag.rerank_bge") as rank:
+            for reranker in (None, rank):
+                RAG(self.index, generator=generator, reranker=reranker).warmup()
+            rank.assert_called_once()
+            self.assertTrue(rank.call_args.args[1][0]["text"])
+        self.assertFalse(generator.calls)
+
     def test_application_defaults_and_research_overrides(self):
         with patch("news_rag.rag.load_settings"), patch.dict(os.environ, clear=True):
             rag = RAG.from_env()

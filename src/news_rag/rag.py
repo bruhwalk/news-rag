@@ -316,6 +316,29 @@ class RAG:
             recent_window_days=float(os.getenv("NEWS_RAG_RECENT_WINDOW_DAYS", "30")),
         )
 
+    def warmup(self):
+        """Exercise the configured local inference path before serving HTTP requests."""
+        started = monotonic()
+        index = self.index.resolve()
+        if not self.health()["index_ready"]:
+            raise RuntimeError("Индекс не готов к прогреву.")
+        probe = "Экспорт зерна"
+        with closing(open_index(index)) as db:
+            hits = search(
+                db,
+                probe,
+                mode=self.mode,
+                top=1,
+                index=index,
+                embedder=self.embedder,
+                as_of=datetime.now(UTC),
+            )
+        if self.mode != "bm25" and not hits:
+            raise RuntimeError("Не удалось прогреть векторный поиск на пустой выдаче.")
+        if self.reranker is not None:
+            self.reranker(probe, hits or [{"text": probe}])
+        LOGGER.info("rag_warmup_ms %.1f", 1000 * (monotonic() - started))
+
     def health(self):
         try:
             index = self.index.resolve()

@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -11,6 +12,9 @@ class StubRAG:
     status = "answered"
     error = None
     requests = 0
+
+    def warmup(self):
+        self.warmed = True
 
     def health(self):
         return {"ready": self.ready}
@@ -27,6 +31,18 @@ class APITests(unittest.TestCase):
     def setUp(self):
         self.rag = StubRAG()
         self.client = self.enterContext(TestClient(create_app(self.rag)))
+
+    def test_startup_completes_warmup_before_serving(self):
+        self.assertTrue(self.rag.warmed)
+        self.assertTrue(self.client.get("/health").json()["ready"])
+
+    def test_warmup_failure_aborts_startup(self):
+        with (
+            patch.object(self.rag, "warmup", side_effect=RuntimeError("warmup failed")),
+            self.assertRaisesRegex(RuntimeError, "warmup failed"),
+            TestClient(create_app(self.rag)),
+        ):
+            self.fail("Startup unexpectedly succeeded")
 
     def test_content_outcomes_are_successful_http_responses(self):
         for status in ("answered", "needs_clarification", "insufficient_evidence"):

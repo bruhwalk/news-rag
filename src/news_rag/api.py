@@ -11,6 +11,7 @@ def create_app(rag: RAG | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.rag = rag if rag is not None else RAG.from_env()
+        app.state.rag.warmup()
         yield
 
     app = FastAPI(title="News RAG", lifespan=lifespan)

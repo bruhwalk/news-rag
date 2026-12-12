@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-13",
+  "hardware": "Apple M4 Pro, 14 CPU cores, 24 GiB unified memory",
+  "protocol": "Independent processes, OS cache retained. One local startup probe, then the same 50 dev queries per run, sorted by qid, using each original as_of. Single-process Hybrid BM25+BGE-M3, top 20, reranker off. Last run repeats concurrency 1 with sentence_transformers imported before timing warmup.",
+  "timing": "Seconds per running search including SQLite open/close, excluding executor queue, startup, context and generation. p95 uses nearest rank. QPS includes all 50 completions. CPU is process CPU time divided by wall time. Peak RSS covers process lifetime and does not capture total unified memory usage.",
+  "reproduce_from_repo_root": ".venv/bin/python research/experiments/analysis/measure_pilot_capacity.py --index data/index/hw3-dates-v2/news.sqlite3 --baseline ../news-rag-research/artifacts/hw3-dates-v2/baseline --workers N",
+  "run_order_workers": [
+    1,
+    2,
+    4,
+    1
+  ],
+  "dev_plan_sha256": "69bcb1d84bf6b02242fb51026638041fae7983cfeb73a80361456016a1a1cec6",
+  "index_sha256": "a9fa6559c3eb5cc81660388cfcc1def96d4e2e91643534bb2a4860017ad1cb46",
+  "archived_top20_sha256": "64a393a64f15391dbf1cb6cbfb988e394862539c18dcb3c641064e6ae6824f02",
+  "network": {
+    "requests": 50,
+    "request_bytes_p95": 23436,
+    "compact_response_bytes_p95": 1869,
+    "total_tokens_p95": 4741,
+    "method": "p95 JSON sizes reconstructed from stored baseline records, uncompressed. Compact response approximates original body. Excludes HTTP headers and TLS.",
+    "sizing_calls_per_second": 1,
+    "assumed_overhead_fraction": 0.3
+  },
+  "runs": [
+    {
+      "workers": 1,
+      "n": 50,
+      "seconds": 107.34366549999686,
+      "qps": 0.4657936708897039,
+      "p50_s": 0.9340691874967888,
+      "p95_s": 15.970304750022478,
+      "process_peak_rss_gib": 1.446990966796875,
+      "mean_cpu_cores": 0.4258980423954438,
+      "startup_s": 284.2092607920058,
+      "device": "mps:0",
+      "rankings_sha256": "64a393a64f15391dbf1cb6cbfb988e394862539c18dcb3c641064e6ae6824f02"
+    },
+    {
+      "workers": 2,
+      "n": 50,
+      "seconds": 61.258692542032804,
+      "qps": 0.8162106947629085,
+      "p50_s": 1.7946984164882451,
+      "p95_s": 4.661283041990828,
+      "process_peak_rss_gib": 1.5574951171875,
+      "mean_cpu_cores": 1.5163559185704676,
+      "startup_s": 795.0338016669848,
+      "device": "mps:0",
+      "rankings_sha256": "64a393a64f15391dbf1cb6cbfb988e394862539c18dcb3c641064e6ae6824f02"
+    },
+    {
+      "workers": 4,
+      "n": 50,
+      "seconds": 60.91867945797276,
+      "qps": 0.8207663141236432,
+      "p50_s": 3.552436187485,
+      "p95_s": 18.45422733295709,
+      "process_peak_rss_gib": 1.2783203125,
+      "mean_cpu_cores": 2.4357902587558473,
+      "startup_s": 9.896228500001598,
+      "device": "mps:0",
+      "rankings_sha256": "64a393a64f15391dbf1cb6cbfb988e394862539c18dcb3c641064e6ae6824f02"
+    },
+    {
+      "workers": 1,
+      "n": 50,
+      "seconds": 148.567178917001,
+      "qps": 0.33654808797260094,
+      "p50_s": 1.4968196880072355,
+      "p95_s": 15.913016916019842,
+      "process_peak_rss_gib": 1.2561492919921875,
+      "mean_cpu_cores": 0.4918837224527623,
+      "startup_s": 40.474063624977134,
+      "device": "mps:0",
+      "rankings_sha256": "64a393a64f15391dbf1cb6cbfb988e394862539c18dcb3c641064e6ae6824f02"
+    }
+  ],
+  "new_openrouter_calls": 0
+}
