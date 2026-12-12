@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 AVAILABILITY_POLICY = "first-version-by-publication-v2"
-INDEX = Path("data/index/news-mvp.sqlite3")
+INDEX = Path("data/index/hw3-dates-v2/news.sqlite3")
 TELEGRAM = Path("data/processed/telegram/news.jsonl")
 TRADE = Path("data/processed/trade_news/news.jsonl")
 WEB_CHUNK_CHARS = 1400

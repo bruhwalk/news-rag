@@ -34,8 +34,8 @@ class CrossEncoderConfigurationTests(unittest.TestCase):
             },
         )
 
-    def test_bge_keeps_its_original_native_loader_options(self):
-        rag.cross_encoder("bge-m3")
+    def test_default_encoder_loads_bge_with_native_options(self):
+        rag.cross_encoder()
         model, revision = rag.RERANKERS["bge-m3"]
         self.constructor.assert_called_once_with(
             model,

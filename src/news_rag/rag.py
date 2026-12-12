@@ -65,6 +65,7 @@ CONTACT = re.compile(
     r"(?<!\w)\+\d{1,3}[ \t-]*(?:\(\d{2,4}\)|\d{2,4})(?:[ \t-]*\d){6,10}(?!\d)",
     re.I,
 )
+DEFAULT_RERANKER = "bge-m3"
 RERANKERS = {
     "qwen3-0.6b": ("Qwen/Qwen3-Reranker-0.6B", "e61197ed45024b0ed8a2d74b80b4d909f1255473"),
     "bge-m3": ("BAAI/bge-reranker-v2-m3", "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"),
@@ -211,7 +212,7 @@ def freshness_order(hits, as_of):
 
 
 @lru_cache(maxsize=2)
-def cross_encoder(name="qwen3-0.6b"):
+def cross_encoder(name=DEFAULT_RERANKER):
     from sentence_transformers import CrossEncoder
 
     model, revision = RERANKERS[name]
@@ -302,7 +303,7 @@ class RAG:
     @classmethod
     def from_env(cls):
         load_settings()
-        reranker = os.getenv("NEWS_RAG_RERANKER", "off")
+        reranker = os.getenv("NEWS_RAG_RERANKER", DEFAULT_RERANKER)
         if reranker not in {"off", *RERANKERS}:
             raise ValueError("NEWS_RAG_RERANKER: используйте off, qwen3-0.6b или bge-m3.")
         return cls(
@@ -539,6 +540,7 @@ class RAG:
                 order = [hit["chunk_id"] for hit in reranked]
                 if len(order) != len(hits) or set(order) != by_id.keys():
                     raise ValueError("Реранкер должен вернуть перестановку кандидатов.")
+                trace["reranked_chunk_ids"] = order
                 hits = [by_id[key] for key in order]
             if request.freshness is True or (latest and request.freshness is not False):
                 hits = freshness_order(hits, as_of)

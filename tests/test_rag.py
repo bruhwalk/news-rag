@@ -105,15 +105,16 @@ class RAGTests(unittest.TestCase):
         with patch("news_rag.rag.load_settings"), patch.dict(os.environ, clear=True):
             rag = RAG.from_env()
             self.assertEqual((rag.index, rag.mode, rag.embedder), (INDEX, "hybrid", "bge-m3"))
-            self.assertIsNone(rag.reranker)
+            self.assertIs(rag.reranker, rerank_bge)
+            self.assertEqual(rag.model, "qwen/qwen3.8-27b")
             self.assertEqual((rag.candidates, rag.context_size, rag.context_chars), (20, 8, 17000))
             os.environ.update(
-                NEWS_RAG_RETRIEVAL="dense", NEWS_RAG_RERANKER="bge-m3", NEWS_RAG_EMBEDDER="e5-small"
+                NEWS_RAG_RETRIEVAL="dense", NEWS_RAG_RERANKER="off", NEWS_RAG_EMBEDDER="e5-small"
             )
             rag = RAG.from_env()
         self.assertEqual(rag.mode, "dense")
         self.assertEqual(rag.embedder, "e5-small")
-        self.assertIs(rag.reranker, rerank_bge)
+        self.assertIsNone(rag.reranker)
 
     def test_health_rejects_vectors_with_a_mismatched_model_revision(self):
         with TemporaryDirectory() as folder:
@@ -213,12 +214,19 @@ class RAGTests(unittest.TestCase):
 
     def test_default_decay_reorders_archive_candidates_at_explicit_as_of(self):
         generator = RecordingGenerator()
-        rag = RAG(self.index, generator=generator, candidates=2, context_size=2)
+        rag = RAG(
+            self.index,
+            generator=generator,
+            candidates=2,
+            context_size=2,
+            reranker=lambda question, hits: hits,
+        )
         with closing(open_index(self.index)) as db:
             ids = {hit["id"]: hit["chunk_id"] for hit in search(db, "Экспорт", top=10)}
         candidates = [ids["tg:1:3"], ids["tg:1:1"]]
         result, trace = rag.run(Ask(question="Экспорт", as_of=CUTOFF), candidate_ids=candidates)
         self.assertEqual(result["freshness"]["mode"], "archive")
+        self.assertEqual(trace["reranked_chunk_ids"], candidates)
         self.assertEqual(trace["ranked_chunk_ids"], candidates[::-1])
         result, trace = rag.run(
             Ask(question="Экспорт", as_of=CUTOFF, freshness=False),
@@ -331,6 +339,7 @@ class RAGTests(unittest.TestCase):
         ordered = [ids["tg:1:1"], ids["tg:1:3"]]
         request = Ask(question="Экспорт", as_of=CUTOFF, freshness="off")
         result, trace = rag.run(request, candidate_ids=ordered)
+        self.assertEqual(trace["reranked_chunk_ids"], ordered[::-1])
         self.assertEqual(trace["ranked_chunk_ids"], ordered[::-1])
         self.assertEqual(result["sources"][0]["id"], "tg:1:3")
 
