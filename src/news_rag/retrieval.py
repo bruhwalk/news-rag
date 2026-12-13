@@ -8,7 +8,7 @@ from collections import Counter
 from contextlib import closing
 from datetime import UTC, date, datetime, time, timedelta, timezone
 from functools import lru_cache
-from itertools import pairwise
+from itertools import batched, pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -38,6 +38,7 @@ TRADE_TEMPLATES = {
     "89c48fc28637e04a38d310ebced454cb60f8e4aeb7eceb6d0b932547b7c80a65",
     "8cbffa9dd1eceacf213b2a09063b47b31f242ff7a9f1ddd6b9d48f46deb8148e",
 }
+EMBEDDING_DIMENSIONS = {"bge-m3": 1024, "e5-small": 384, "e5-base": 768}
 EMBEDDERS = {
     "bge-m3": (
         "BAAI/bge-m3",
@@ -191,7 +192,7 @@ def publication_timestamp(doc, corpus):
     return utc_timestamp(datetime.combine(day, time.max, timezone(timedelta(hours=3))))
 
 
-def stage_documents(db, corpus, path):
+def stage_documents(db, corpus, path, reported=False):
     counts = Counter()
     digest = hashlib.sha256()
     with path.open("rb") as incoming:
@@ -212,6 +213,8 @@ def stage_documents(db, corpus, path):
             excluded = None
             if not text.strip():
                 excluded = "empty"
+            elif corpus == "telegram" and re.fullmatch(r"\s*@[a-zA-Z][a-zA-Z0-9_]*\s*", text):
+                excluded = "username_only"
             elif corpus == "trade":
                 if doc["language"] != "ru":
                     excluded = "other_language"
@@ -224,7 +227,8 @@ def stage_documents(db, corpus, path):
 
             forwarded = utc_timestamp((metadata.get("forwarded_from") or {}).get("published_at"))
             result = db.execute(
-                "INSERT OR IGNORE INTO incoming VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT OR IGNORE INTO incoming "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     doc["id"],
                     corpus,
@@ -240,6 +244,7 @@ def stage_documents(db, corpus, path):
                     searchable,
                     metadata.get("channel_username"),
                     text,
+                    reported,
                 ),
             )
             if not result.rowcount:
@@ -253,10 +258,16 @@ def stage_documents(db, corpus, path):
     return {"sha256": digest.hexdigest(), "counts": dict(counts)}
 
 
-def index_corpus(db, corpus, files, cutoff, tokenizers=()):
+def index_corpus(db, corpus, files, cutoff, tokenizers=(), reports=()):
     first = db.execute("SELECT COALESCE(MAX(chunk_id), 0) + 1 FROM chunks").fetchone()[0]
     db.execute("DELETE FROM incoming")
-    inputs = [stage_documents(db, corpus, path) for path in files]
+    inputs = []
+    for position, path in enumerate(files):
+        report = path.with_suffix(".sources.json")
+        reported = report.resolve() in reports
+        if corpus == "telegram" and position > 0 and not reported and report.is_file():
+            raise ValueError(f"Для {path.name} укажите парный отчёт --source-update {report}")
+        inputs.append(stage_documents(db, corpus, path, reported))
     counts = Counter()
     for item in inputs:
         counts.update(item["counts"])
@@ -279,10 +290,12 @@ def index_corpus(db, corpus, files, cutoff, tokenizers=()):
         ).rowcount
         if skipped:
             counts["after_cutoff_or_unknown"] += skipped
+    # A paired export's upper bound tracks source freshness. Per-message retrieval
+    # time still determines when a change to the text was actually observed.
     db.execute("""
         INSERT INTO observations
         SELECT corpus, observed_at, available_at, source
-        FROM incoming WHERE observed_at IS NOT NULL
+        FROM incoming WHERE observed_at IS NOT NULL AND NOT reported
     """)
     rows = db.execute(
         """
@@ -402,6 +415,7 @@ def build_index(
                     published_at TEXT, observed_at TEXT, edited_at TEXT, forwarded_at TEXT,
                     available_at TEXT, state TEXT NOT NULL, deleted INTEGER NOT NULL,
                     searchable INTEGER NOT NULL, channel TEXT, text TEXT NOT NULL,
+                    reported INTEGER NOT NULL,
                     UNIQUE(id, observed_at)
                 );
                 CREATE UNIQUE INDEX unknown_observation ON incoming(id)
@@ -427,11 +441,15 @@ def build_index(
                 );
                 CREATE TABLE snapshot (metadata TEXT NOT NULL);
             """)
+            source_updates = tuple(source_updates)
+            reports = {path.resolve() for path in source_updates}
             corpora = {
                 "telegram": index_corpus(
-                    db, "telegram", (telegram, *telegram_updates), cutoff, tokenizers
+                    db, "telegram", (telegram, *telegram_updates), cutoff, tokenizers, reports
                 ),
-                "trade": index_corpus(db, "trade", (trade, *trade_updates), cutoff, tokenizers),
+                "trade": index_corpus(
+                    db, "trade", (trade, *trade_updates), cutoff, tokenizers, reports
+                ),
             }
             source_reports = []
             for report in source_updates:
@@ -472,6 +490,8 @@ def build_index(
 def open_index(index):
     db = sqlite3.connect(index.resolve().as_uri() + "?mode=ro", uri=True)
     db.row_factory = sqlite3.Row
+    # Keep temporary GROUP BY and sorting tables off disk for read-only queries.
+    db.execute("PRAGMA temp_store=MEMORY")
     return db
 
 
@@ -723,7 +743,7 @@ def load_encoder(spec, device):
 
 
 @lru_cache(maxsize=2)
-def cached_encoder(name, revision, device):
+def cached_encoder(name, revision, device, fp16=False):
     from sentence_transformers import SentenceTransformer
 
     # The official pinned BGE-M3 snapshot publishes only pytorch_model.bin.
@@ -738,12 +758,36 @@ def cached_encoder(name, revision, device):
         "model_kwargs": model_kwargs,
     }
     try:
-        return SentenceTransformer(name, local_files_only=True, **options)
+        model = SentenceTransformer(name, local_files_only=True, **options)
     except OSError:
-        return SentenceTransformer(name, **options)
+        model = SentenceTransformer(name, **options)
+    return model.half() if fp16 else model
 
 
-def build_vectors(index, embedder, batch_size, device):
+def chunk_key(row):
+    # Preserve each duplicate's own vector, even with batch-dependent FP16 rounding.
+    return row["version_id"], row["start"], hashlib.sha256(row["text"].encode()).digest()
+
+
+def previous_vectors(index, embedder):
+    """Chunk IDs can move after ingestion. Reuse only identical versioned inputs."""
+    with closing(open_index(index)) as db:
+        info = snapshot(db)
+        path, values = vector_artifacts(index, info, embedder)
+        meta = json.loads((path / "metadata.json").read_text())
+        matrix = path / "vectors.npy"
+        if digest := meta.get("vectors_sha256"):
+            with matrix.open("rb") as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+                    raise ValueError("Повреждена предыдущая матрица эмбеддингов.")
+        offsets = {
+            chunk_key(row): row["chunk_id"] - 1
+            for row in db.execute("SELECT chunk_id, version_id, start, text FROM chunks")
+        }
+    return offsets, values, meta.get("compute_precision", "float32")
+
+
+def build_vectors(index, embedder, batch_size, device, *, previous=None):
     import numpy as np
 
     path = vector_path(index, embedder)
@@ -752,21 +796,41 @@ def build_vectors(index, embedder, batch_size, device):
     spec = model_spec(embedder)
     with closing(open_index(index)) as db, TemporaryDirectory(dir=path.parent) as work:
         info = snapshot(db)
-        model = load_encoder(spec, device)
+        offsets, old, precision = {}, None, "float32"
+        if previous is not None:
+            offsets, old, precision = previous_vectors(previous, embedder)
+        if precision not in {"float32", "float16"}:
+            raise ValueError("Неизвестная точность предыдущего энкодера.")
+        model = (
+            cached_encoder(spec["model"], spec["revision"], device, fp16=True)
+            if precision == "float16"
+            else load_encoder(spec, device)
+        )
+        dimension = model.get_embedding_dimension()
+        if old is not None and old.shape[1] != dimension:
+            raise ValueError("Размерность предыдущих векторов не совпадает с энкодером.")
         staged = Path(work) / "vectors"
         staged.mkdir()
         vectors = np.lib.format.open_memmap(
             staged / "vectors.npy",
             mode="w+",
             dtype="float32",
-            shape=(info["chunks"], model.get_embedding_dimension()),
+            shape=(info["chunks"], dimension),
         )
-        rows = db.execute("SELECT chunk_id, text FROM chunks ORDER BY chunk_id")
+
+        def pending(target):
+            for row in db.execute("SELECT * FROM chunks ORDER BY chunk_id"):
+                offset = offsets.get(chunk_key(row)) if offsets else None
+                if offset is None:
+                    yield row
+                else:
+                    target[row["chunk_id"] - 1] = old[offset]
+
         limit = model.max_seq_length
         if embedder.startswith("e5-"):
             limit = min(limit, info.get("e5_max_tokens", limit))
-        truncated = written = 0
-        while batch := rows.fetchmany(batch_size):
+        written = 0
+        for batch in batched(pending(vectors), batch_size):
             texts = [spec["passage_prefix"] + row["text"] for row in batch]
             lengths = model.tokenizer(texts, truncation=False, return_length=True, verbose=False)[
                 "length"
@@ -780,35 +844,65 @@ def build_vectors(index, embedder, batch_size, device):
                 raise ValueError(
                     f"Фрагмент {oversized[0]} превышает лимит {limit} токенов {embedder}."
                 )
-            truncated += len(oversized)
-            vectors[written : written + len(batch)] = model.encode(
+            values = model.encode(
                 texts,
                 prompt="",
                 batch_size=batch_size,
-                normalize_embeddings=True,
+                normalize_embeddings=False,
                 show_progress_bar=False,
+            ).astype(np.float32, copy=False)
+            if values.shape != (len(batch), dimension):
+                raise ValueError("Энкодер вернул неожиданную форму матрицы.")
+            vectors[[r["chunk_id"] - 1 for r in batch]] = values / np.linalg.norm(
+                values, axis=1, keepdims=True
             )
             written += len(batch)
             if written % (batch_size * 100) == 0:
                 print(f"Эмбеддинги: {written}/{info['chunks']}", flush=True)
+        if not np.allclose(np.einsum("ij,ij->i", vectors, vectors), 1.0, atol=1e-5):
+            raise ValueError("Получены невалидные или ненормированные эмбеддинги.")
         vectors.flush()
         del vectors
-        manifest = dict(spec, index_id=info["id"], chunks=written, truncated=truncated)
+        with (staged / "vectors.npy").open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        manifest = dict(
+            spec,
+            index_id=info["id"],
+            chunks=info["chunks"],
+            truncated=0,
+            reused=info["chunks"] - written,
+            compute_precision=precision,
+            vectors_sha256=digest,
+        )
         (staged / "metadata.json").write_text(json.dumps(manifest), encoding="utf-8")
         staged.rename(path)
     return manifest
 
 
 def check_vectors(index, info, embedder):
+    return vector_artifacts(index, info, embedder)[0]
+
+
+def vector_artifacts(index, info, embedder):
+    """Validate metadata and the memory-mapped NPY header without scanning all vectors."""
     path = vector_path(index, embedder)
-    if not (path / "vectors.npy").is_file():
+    matrix = path / "vectors.npy"
+    if not matrix.is_file():
         raise FileNotFoundError(f"Сначала соберите векторы командой embed: {path}")
     metadata = path / "metadata.json"
     meta = cached_vector_metadata(metadata, file_signature(metadata))
     expected = dict(model_spec(embedder), index_id=info["id"], chunks=info["chunks"])
     if not isinstance(meta, dict) or any(meta.get(key) != value for key, value in expected.items()):
         raise ValueError(f"Векторы не соответствуют индексу или эмбеддеру: {path}")
-    return path
+    vectors = cached_vectors(
+        matrix, file_signature(matrix), info["id"], meta["model"], meta["revision"]
+    )
+    if (
+        vectors.shape != (info["chunks"], EMBEDDING_DIMENSIONS[embedder])
+        or vectors.dtype != "float32"
+    ):
+        raise ValueError(f"Неверный размер матрицы эмбеддингов или тип данных: {path}")
+    return path, vectors
 
 
 def file_signature(path):
@@ -826,18 +920,17 @@ def cached_vector_metadata(path, signature):
 def cached_vectors(path, signature, index_id, model, revision):
     import numpy as np
 
-    return np.load(path, mmap_mode="r", allow_pickle=False)
+    try:
+        return np.lib.format.open_memmap(path, mode="r")
+    except (EOFError, TypeError, ValueError, OverflowError) as error:
+        raise ValueError(f"Невозможно прочитать матрицу эмбеддингов: {path}") from error
 
 
 def dense(index, info, question, top, eligible, first, last, embedder, device):
     import numpy as np
 
-    path = check_vectors(index, info, embedder)
+    path, vectors = vector_artifacts(index, info, embedder)
     spec = model_spec(embedder)
-    matrix = path / "vectors.npy"
-    vectors = cached_vectors(
-        matrix, file_signature(matrix), info["id"], spec["model"], spec["revision"]
-    )
     model = load_encoder(spec, device)
     if vectors.shape != (info["chunks"], model.get_embedding_dimension()):
         raise ValueError(f"Неверный размер матрицы эмбеддингов: {path}")

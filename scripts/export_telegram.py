@@ -106,7 +106,8 @@ def news_document(channel: Channel, message: Message) -> dict | None:
 async def export(
     client: TelegramClient, args: argparse.Namespace, file, *, source_updates=None
 ) -> int:
-    until = args.until or datetime.now(UTC)
+    started = datetime.now(UTC)
+    until = min(args.until, started) if args.until else started
     # Числовые ID требуют access_hash из кэша текущей сессии.
     if any(isinstance(ref, int) for ref in args.channels):
         await client.get_dialogs()
@@ -173,7 +174,7 @@ async def export(
                 {
                     "source": f"tg:{channel.id}",
                     "corpus": "telegram",
-                    "observed_at": datetime.now(UTC).isoformat(),
+                    "observed_at": until.isoformat(),
                 }
             )
     return total
@@ -196,10 +197,11 @@ async def run(args: argparse.Namespace, api_id: int, api_hash: str) -> None:
         with partial.open("x", encoding="utf-8") as file:
             print(f"Файл текущей выгрузки: {partial}", file=sys.stderr, flush=True)
             total = await export(client, args, file, source_updates=source_updates)
-        partial.rename(args.output)
         with args.output.with_suffix(".sources.json").open("x", encoding="utf-8") as report:
             json.dump({"schema_version": "source-updates-v1", "sources": source_updates}, report)
             report.write("\n")
+        # A visible JSONL marks a completed pair.
+        partial.rename(args.output)
         print(f"Сохранено {total} текстов: {args.output}")
     finally:
         await client.disconnect()

@@ -6,15 +6,30 @@ import os
 import ssl
 from pathlib import Path
 from time import perf_counter
+from typing import Literal
 from urllib.parse import urlsplit
 
 import httpx
 import truststore
 from dotenv import load_dotenv
+from pydantic import BaseModel, ConfigDict, Field
 
 DEFAULT_MODEL = "qwen/qwen3.8-27b"
 DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 MAX_OUTPUT_TOKENS = 1024
+
+
+class Claim(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    text: str = Field(min_length=1, max_length=1500)
+    evidence_ids: list[str] = Field(min_length=1, max_length=8)
+
+
+class Draft(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    status: Literal["answered", "needs_clarification", "insufficient_evidence"]
+    claims: list[Claim] = Field(max_length=12)
+    message: str | None = Field(max_length=1000)
 
 
 class LLMError(RuntimeError):
@@ -31,6 +46,12 @@ def load_settings() -> None:
 def completion_url() -> str:
     base = os.getenv("NEWS_RAG_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
     parts = urlsplit(base)
+    if parts.hostname == "127.0.0.1" and parts.scheme == "http":
+        try:
+            if parts.port and base == f"http://127.0.0.1:{parts.port}/v1":
+                return base + "/chat/completions"
+        except ValueError:
+            pass
     if (
         parts.scheme != "https"
         or not parts.hostname
@@ -39,11 +60,13 @@ def completion_url() -> str:
         or parts.query
         or parts.fragment
     ):
-        raise LLMError(503, "NEWS_RAG_BASE_URL должен быть HTTPS URL без учётных данных.")
+        raise LLMError(503, "NEWS_RAG_BASE_URL требует HTTPS или http://127.0.0.1:порт/v1.")
     return base if base.endswith("/chat/completions") else base + "/chat/completions"
 
 
 def api_key(url):
+    if url.startswith("http:"):
+        return ""
     token = os.getenv("NEWS_RAG_API_KEY", "").strip()
     if not token and urlsplit(url).hostname == "openrouter.ai":
         token = os.getenv("OPENROUTER_API_KEY", "").strip()
@@ -58,14 +81,16 @@ class ChatClient:
     @property
     def ready(self) -> bool:
         try:
-            return bool(api_key(completion_url()))
+            url = completion_url()
+            return url.startswith("http:") or bool(api_key(url))
         except LLMError:
             return False
 
     def complete(self, system: str, payload: dict, timeout: float) -> tuple[str, dict]:
         url = completion_url()
         token = api_key(url)
-        if not token:
+        local = url.startswith("http:")
+        if not local and not token:
             raise LLMError(503, "Задайте OPENROUTER_API_KEY или NEWS_RAG_API_KEY.")
         if not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("Таймаут LLM должен быть конечным положительным числом.")
@@ -79,25 +104,43 @@ class ChatClient:
             "temperature": 0,
         }
         provider = os.getenv("NEWS_RAG_PROVIDER", "deepinfra/fp8").strip()
-        if urlsplit(url).hostname == "openrouter.ai":
+        if local:
+            # llama.cpp constrains decoding to IDs actually present in this request.
+            schema = Draft.model_json_schema()
+            schema["properties"]["claims"]["maxItems"] = 1
+            ids = schema["$defs"]["Claim"]["properties"]["evidence_ids"]
+            ids["maxItems"] = 2
+            ids["items"]["enum"] = [row["evidence_id"] for row in payload["evidence"]]
+            request["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "answer", "schema": schema},
+            }
+            provider = "llama.cpp"
+        elif urlsplit(url).hostname == "openrouter.ai":
             if not provider:
                 raise LLMError(503, "Задайте NEWS_RAG_PROVIDER для фиксации endpoint OpenRouter.")
             request["reasoning"] = {"enabled": False}
             request["provider"] = {"allow_fallbacks": False, "only": [provider]}
 
         started = perf_counter()
-        try:
-            verify = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-            if bundle := os.getenv("SSL_CERT_FILE"):
-                verify.load_verify_locations(cafile=Path(bundle).expanduser())
-        except OSError:
-            raise LLMError(503, "Не удалось загрузить доверенные сертификаты.") from None
+        verify = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        if not local:
+            try:
+                verify = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+                if bundle := os.getenv("SSL_CERT_FILE"):
+                    verify.load_verify_locations(cafile=Path(bundle).expanduser())
+            except OSError:
+                raise LLMError(503, "Не удалось загрузить доверенные сертификаты.") from None
         try:
             with httpx.Client(
-                verify=verify, follow_redirects=False, timeout=timeout, transport=self._transport
+                verify=verify,
+                trust_env=not local,
+                follow_redirects=False,
+                timeout=timeout,
+                transport=self._transport,
             ) as client:
                 response = client.post(
-                    url, json=request, headers={"Authorization": f"Bearer {token}"}
+                    url, json=request, headers={"Authorization": f"Bearer {token}"} if token else {}
                 )
         except httpx.TimeoutException:
             raise LLMError(504, "LLM не ответила за отведённое время.") from None

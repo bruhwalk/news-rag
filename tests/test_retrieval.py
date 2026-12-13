@@ -4,9 +4,11 @@ import sqlite3
 import unittest
 from contextlib import closing
 from hashlib import sha256
+from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from news_rag.retrieval import (
     AVAILABILITY_POLICY,
@@ -14,11 +16,13 @@ from news_rag.retrieval import (
     E5_PASSAGE_PREFIX,
     WEB_CHUNK_CHARS,
     build_index,
+    build_vectors,
     coverage,
     open_index,
     rrf,
     search,
     snapshot,
+    vector_path,
 )
 
 PUBLISHED = "2026-09-17T07:00:00+00:00"
@@ -159,6 +163,24 @@ class RetrievalTests(unittest.TestCase):
                         self.assertLessEqual(
                             len(tokenizer.encode(E5_PASSAGE_PREFIX + piece).ids), E5_MAX_TOKENS
                         )
+
+    def test_partial_telegram_update_cannot_advance_freshness_without_its_report(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        tg, web, delta, index = (folder / name for name in ("tg", "web", "delta.jsonl", "index"))
+        write_jsonl(tg, [telegram(1, "Курс валют", "prime1")])
+        write_jsonl(web, [])
+        post = telegram(2, "Курс вырос", "prime1")
+        post["metadata"]["observed_at"] = "2026-12-13T01:00:00Z"
+        write_jsonl(delta, [post])
+        report = delta.with_suffix(".sources.json")
+        report.write_text('{"sources": []}')
+        with self.assertRaisesRegex(ValueError, "--source-update"):
+            build_index(index, tg, web, telegram_updates=(delta,))
+
+        build_index(index, tg, web, telegram_updates=(delta,), source_updates=(report,))
+        with closing(open_index(index)) as db:
+            observed = coverage(db, None)["telegram"]["observed_at"]
+            self.assertTrue(observed.startswith("2026-11-08"))
 
     def test_edits_deletion_and_frozen_index_follow_observation_time(self):
         workdir = Path(self.enterContext(TemporaryDirectory()))
@@ -311,6 +333,34 @@ class RetrievalTests(unittest.TestCase):
         fused = rrf(bm25, dense)
         self.assertEqual(set(fused), {1, 2, 3, 4, 5})
         self.assertEqual(next(iter(fused)), 2)
+
+    @unittest.skipUnless(find_spec("numpy"), "Install news-rag[semantic] for vector tests")
+    def test_incremental_vectors_follow_text_across_chunk_id_changes(self):
+        import numpy as np
+
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        tg, web, old, new = (folder / name for name in ("tg", "web", "old", "new"))
+        # Identical snippets can have different FP16 rounding in separate batches.
+        write_jsonl(web, [trade(1, "Первый")])
+        write_jsonl(tg, [telegram(1, "Первый", "prime1")])
+        build_index(old, tg, web)
+        write_jsonl(tg, [telegram(1, "Первый", "prime1"), telegram(2, "Второй", "prime1")])
+        build_index(new, tg, web)
+        with (
+            patch("news_rag.retrieval.load_encoder") as load,
+            patch.dict("news_rag.retrieval.EMBEDDING_DIMENSIONS", {"bge-m3": 2}),
+        ):
+            model = load.return_value
+            model.max_seq_length = 128
+            model.get_embedding_dimension.return_value = 2
+            model.tokenizer.side_effect = lambda texts, **kwargs: {"length": [2] * len(texts)}
+            model.encode.side_effect = [np.eye(2), np.array([[-2, 0]])]
+            build_vectors(old, "bge-m3", 2, "cpu")
+            meta = build_vectors(new, "bge-m3", 2, "cpu", previous=old)
+            self.assertEqual(model.encode.call_args.args[0], ["Второй"])
+            self.assertEqual(meta["reused"], 2)
+        matrix = np.load(vector_path(new, "bge-m3") / "vectors.npy")
+        np.testing.assert_array_equal(matrix, [[1, 0], [-1, 0], [0, 1]])
 
 
 if __name__ == "__main__":

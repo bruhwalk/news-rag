@@ -44,6 +44,39 @@ class LLMClientTests(unittest.TestCase):
         self.assertEqual(trace["usage"], {"total_tokens": 64})
         self.assertEqual(trace["request_id"], "synthetic-request")
 
+    def test_local_generation_constrains_citations_without_sending_any_credentials(self):
+        def respond(request):
+            self.assertEqual(str(request.url), "http://127.0.0.1:18081/v1/chat/completions")
+            self.assertNotIn("Authorization", request.headers)
+            body = json.loads(request.content)
+            self.assertNotIn("provider", body)
+            schema = body["response_format"]["json_schema"]["schema"]
+            ids = schema["$defs"]["Claim"]["properties"]["evidence_ids"]
+            self.assertEqual(ids["items"]["enum"], ["c123"])
+            self.assertEqual(ids["maxItems"], 2)
+            self.assertEqual(schema["properties"]["claims"]["maxItems"], 1)
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [{"finish_reason": "stop", "message": {"content": "ok"}}],
+                },
+            )
+
+        client = ChatClient(transport=httpx.MockTransport(respond))
+        with patch.dict(
+            os.environ,
+            {
+                "NEWS_RAG_BASE_URL": "http://127.0.0.1:18081/v1",
+                "NEWS_RAG_API_KEY": "private",
+            },
+        ):
+            self.assertTrue(client.ready)
+            reply, meta = client.complete("Промпт", {"evidence": [{"evidence_id": "c123"}]}, 1)
+            self.assertEqual((reply, meta["provider"]), ("ok", "llama.cpp"))
+        for base in ("http://127.0.0.1:80@other.host/v1", "http://127.0.0.1:99999/v1"):
+            with patch.dict(os.environ, {"NEWS_RAG_BASE_URL": base}):
+                self.assertFalse(client.ready)
+
     def test_rejects_insecure_url_before_sending_key(self):
         def unexpected(_):
             self.fail("request must not leave the approved endpoints")

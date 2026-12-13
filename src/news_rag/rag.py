@@ -27,7 +27,7 @@ from pydantic import (
     model_validator,
 )
 
-from .llm import DEFAULT_MODEL, MAX_OUTPUT_TOKENS, ChatClient, LLMError, load_settings
+from .llm import DEFAULT_MODEL, MAX_OUTPUT_TOKENS, ChatClient, Draft, LLMError, load_settings
 from .retrieval import (
     AVAILABILITY_POLICY,
     EMBEDDERS,
@@ -39,6 +39,7 @@ from .retrieval import (
     search,
     snapshot,
     source_coverage,
+    utc_timestamp,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -60,6 +61,7 @@ HISTORICAL_PERIOD = re.compile(
     re.I,
 )
 LINK = re.compile(r"(?:\b(?:https?://|www\.|t\.me/)|\]\()", re.I)
+CHANNEL = re.compile(r"(?<![\w@])@([a-zA-Z][a-zA-Z0-9_]{0,31})\b")
 CONTACT = re.compile(
     r"[\w.+-]+@[\w.-]+\.[A-Za-zА-Яа-я]{2,}|"
     r"(?<!\w)\+\d{1,3}[ \t-]*(?:\(\d{2,4}\)|\d{2,4})(?:[ \t-]*\d){6,10}(?!\d)",
@@ -107,19 +109,6 @@ class RAGError(Exception):
     def __init__(self, status_code, message):
         super().__init__(message)
         self.status_code = status_code
-
-
-class Claim(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
-    text: str = Field(min_length=1, max_length=1500)
-    evidence_ids: list[str] = Field(min_length=1, max_length=8)
-
-
-class Draft(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
-    status: Literal["answered", "needs_clarification", "insufficient_evidence"]
-    claims: list[Claim] = Field(max_length=12)
-    message: str | None = Field(max_length=1000)
 
 
 def unique_keys(pairs):
@@ -305,8 +294,12 @@ class RAG:
         reranker = os.getenv("NEWS_RAG_RERANKER", "off")
         if reranker not in {"off", *RERANKERS}:
             raise ValueError("NEWS_RAG_RERANKER: используйте off, qwen3-0.6b или bge-m3.")
+        local = os.getenv("NEWS_RAG_BASE_URL", "").startswith("http://127.0.0.1:")
         return cls(
             Path(os.getenv("NEWS_RAG_INDEX", str(INDEX))),
+            prompt=files("news_rag").joinpath("prompts/local.md").read_text(encoding="utf-8")
+            if local
+            else None,
             mode=os.getenv("NEWS_RAG_RETRIEVAL", "hybrid"),
             embedder=os.getenv("NEWS_RAG_EMBEDDER", "bge-m3"),
             model=os.getenv("NEWS_RAG_MODEL", DEFAULT_MODEL),
@@ -351,7 +344,7 @@ class RAG:
                 )
                 if index_ready and self.mode != "bm25":
                     check_vectors(index, info, self.embedder)
-        except (OSError, sqlite3.Error, ValueError, KeyError, TypeError):
+        except (OSError, sqlite3.Error, ValueError, KeyError, TypeError, IndexError, ImportError):
             index_ready = False
         model_configured = bool(getattr(self.generator, "ready", True))
         return {
@@ -360,30 +353,34 @@ class RAG:
             "model_configured": model_configured,
         }
 
-    def ask(self, request):
-        response, trace = self.run(request)
-        LOGGER.info(
-            "rag_result %s",
-            json.dumps(
-                {
-                    "request_id": response["request_id"],
-                    "snapshot_id": response["snapshot_id"],
-                    "status": response["status"],
-                    "latency_ms": trace["latency_ms"],
-                    "model": self.model,
-                    "usage": trace.get("generation", {}).get("usage"),
-                }
-            ),
-        )
-        return response
+    def ask(self, request, *, metrics=None):
+        """Log technical fields only, including failures before or after generation."""
+        started = monotonic()
+        if metrics is None:
+            metrics = {}
+        metrics.update(status=500, model=self.model, generation_attempted=False)
+        try:
+            response, _ = self.run(request, _metrics=metrics)
+            metrics["status"] = response["status"]
+            return response
+        except RAGError as error:
+            metrics["status"] = error.status_code
+            raise
+        finally:
+            metrics["latency_ms"] = round(1000 * (monotonic() - started))
+            LOGGER.info("rag_result %s", json.dumps(metrics))
 
-    def run(self, request, *, candidate_ids=None, context_ids=None, snapshot_id=None):
+    def run(
+        self, request, *, candidate_ids=None, context_ids=None, snapshot_id=None, _metrics=None
+    ):
         """Offline runs can freeze candidates or the exact ordered context by chunk ID."""
         if candidate_ids is not None and context_ids is not None:
             raise ValueError("Зафиксируйте либо кандидатов, либо контекст.")
         start = monotonic()
         index = self.index.resolve()
         request_id = uuid4().hex
+        metrics = {} if _metrics is None else _metrics
+        metrics["request_id"] = request_id
         as_of = (request.as_of or datetime.now(UTC)).astimezone(UTC)
         current_quote = request.period is None and bool(
             CURRENT_FX_QUOTE.fullmatch(request.question)
@@ -444,6 +441,7 @@ class RAG:
 
         with self._index(index) as db:
             info = snapshot(db)
+            metrics["snapshot_id"] = info["id"]
             if snapshot_id is not None and info["id"] != snapshot_id:
                 raise ValueError("ID индекса не совпадает со снимком эксперимента.")
             if info.get("format") != 2:
@@ -459,10 +457,15 @@ class RAG:
                 raise RAGError(422, "as_of раньше границы, на которую собран индекс.")
             marks = source_coverage(db, as_of)
             fresh_sources = []
+            metrics["telegram_lag_s"] = {}
             for source, row in marks.items():
-                row["stale"] = not row["observed_at"] or (
-                    as_of - datetime.fromisoformat(row["observed_at"]) > self.max_lag
-                )
+                observed = row["observed_at"]
+                lag = as_of - datetime.fromisoformat(observed) if observed else None
+                if row["corpus"] == "telegram":
+                    metrics["telegram_lag_s"][source] = (
+                        round(lag.total_seconds()) if lag is not None else None
+                    )
+                row["stale"] = lag is None or lag > self.max_lag
                 row["recent_publications"] = bool(row["published_at"]) and (
                     as_of - datetime.fromisoformat(row["published_at"]) <= self.recent_window
                 )
@@ -485,6 +488,28 @@ class RAG:
                 ],
             }
             trace["snapshot"] = info
+            sources = fresh_sources if latest else None
+            handles = set(CHANNEL.findall(request.question.lower()))
+            if handles and request.freshness is True:
+                selected = set()
+                for name in sorted(handles):
+                    rows = db.execute(
+                        "SELECT DISTINCT source FROM documents WHERE corpus='telegram' "
+                        "AND lower(url) GLOB ? AND available_at <= ?",
+                        (f"https://t.me/{name}/*", utc_timestamp(as_of)),
+                    ).fetchall()
+                    if len(rows) != 1:
+                        return stop(
+                            "needs_clarification",
+                            f"Канал @{name} недоступен в этом срезе. "
+                            "Искать по всем доступным источникам?",
+                        )
+                    selected.add(rows[0][0])
+                if latest and not selected.issubset(fresh_sources):
+                    return stop(
+                        "insufficient_evidence", "Нет свежих данных по запрошенным каналам."
+                    )
+                sources = sorted(selected)
             if request.period and request.period.kind == "event":
                 return stop(
                     "needs_clarification",
@@ -517,7 +542,7 @@ class RAG:
                 publication_from=start_date,
                 publication_to=end_date,
                 forwarded_from=as_of - self.recent_window if latest else None,
-                sources=fresh_sources if latest else None,
+                sources=sources,
             )
             fixed = candidate_ids if context_ids is None else context_ids
             if fixed is None:
@@ -590,8 +615,20 @@ class RAG:
         }
         trace["generator_input"] = {"system": self.prompt, "payload": payload}
         try:
-            raw, generation = self.generator.complete(self.prompt, payload, remaining())
+            budget = remaining()
+            if not getattr(self.generator, "ready", True):
+                raise RAGError(503, "Генератор не настроен.")
+            metrics["generation_attempted"] = True
+            raw, generation = self.generator.complete(self.prompt, payload, budget)
             trace["generation"] = generation
+            metrics["generation_ms"] = generation.get("latency_ms")
+            usage = generation.get("usage")
+            if isinstance(usage, dict):
+                metrics["usage"] = {
+                    key: usage[key]
+                    for key in ("prompt_tokens", "completion_tokens", "total_tokens", "cost")
+                    if isinstance(usage.get(key), (int, float))
+                }
             result = validate_answer(raw, context)
         except LLMError as error:
             raise RAGError(error.status_code, str(error)) from None
@@ -606,5 +643,14 @@ class RAG:
         try:
             with closing(open_index(index or self.index)) as db:
                 yield db
-        except (OSError, sqlite3.Error, ImportError, RuntimeError) as error:
+        except (
+            OSError,
+            sqlite3.Error,
+            ImportError,
+            RuntimeError,
+            json.JSONDecodeError,
+            TypeError,
+            IndexError,
+            KeyError,
+        ) as error:
             raise RAGError(503, "Индекс или обязательный компонент поиска недоступен.") from error

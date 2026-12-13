@@ -1,15 +1,20 @@
 """HTTP interface for the local news RAG."""
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Response
 
-from .rag import RAG, Ask, AskRequest, RAGError
+from .rag import LOGGER, RAG, Ask, AskRequest, RAGError
 
 
 def create_app(rag: RAG | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        # Uvicorn configures its own loggers, leaving application INFO logs silent.
+        if rag is None and not LOGGER.hasHandlers():
+            LOGGER.addHandler(logging.StreamHandler())
+            LOGGER.setLevel(logging.INFO)
         app.state.rag = rag if rag is not None else RAG.from_env()
         app.state.rag.warmup()
         yield
@@ -24,13 +29,26 @@ def create_app(rag: RAG | None = None) -> FastAPI:
         return result
 
     @app.post("/ask")
-    def ask(request: AskRequest):
+    def ask(request: AskRequest, response: Response):
+        metrics = {}
+
+        def headers():
+            return {
+                "X-Request-ID": metrics["request_id"],
+                "X-Generation-Attempted": "1" if metrics["generation_attempted"] else "0",
+            }
+
         try:
-            return app.state.rag.ask(
-                Ask(question=request.question, as_of=request.as_of, period=request.period)
+            result = app.state.rag.ask(
+                Ask(question=request.question, as_of=request.as_of, period=request.period),
+                metrics=metrics,
             )
         except RAGError as error:
-            raise HTTPException(status_code=error.status_code, detail=str(error)) from error
+            raise HTTPException(
+                status_code=error.status_code, detail=str(error), headers=headers()
+            ) from error
+        response.headers.update(headers())
+        return result
 
     return app
 

@@ -2,12 +2,19 @@ import json
 import os
 import sqlite3
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
+from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
 from unittest.mock import patch
 
+from fastapi.testclient import TestClient
+
+from news_rag.api import create_app
+from news_rag.llm import LLMError
 from news_rag.rag import RAG, Ask, RAGError, rerank_bge
 from news_rag.retrieval import (
     INDEX,
@@ -110,6 +117,15 @@ class RAGTests(unittest.TestCase):
             self.assertTrue(rank.call_args.args[1][0]["text"])
         self.assertFalse(generator.calls)
 
+    def test_local_profile_has_its_own_packaged_prompt(self):
+        with patch("news_rag.rag.load_settings"), patch.dict(os.environ, clear=True):
+            main = RAG.from_env()
+            os.environ["NEWS_RAG_BASE_URL"] = "http://127.0.0.1:18081/v1"
+            local = RAG.from_env()
+        self.assertNotEqual(local.prompt_sha256, main.prompt_sha256)
+        self.assertNotIn("Факт с нужными оговорками", local.prompt)
+        self.assertEqual(main.prompt, RAG(self.index).prompt)
+
     def test_application_defaults_and_research_overrides(self):
         with patch("news_rag.rag.load_settings"), patch.dict(os.environ, clear=True):
             rag = RAG.from_env()
@@ -124,19 +140,40 @@ class RAGTests(unittest.TestCase):
         self.assertEqual(rag.embedder, "e5-small")
         self.assertIs(rag.reranker, rerank_bge)
 
-    def test_health_rejects_vectors_with_a_mismatched_model_revision(self):
+    @unittest.skipUnless(find_spec("numpy"), "Install NumPy for vector tests")
+    def test_health_rejects_invalid_vectors_and_mismatched_revisions(self):
+        import numpy as np
+
         with TemporaryDirectory() as folder:
             index = Path(folder) / "health.sqlite3"
             index.write_bytes(self.index.read_bytes())
             path = vector_path(index, "e5-small")
             path.mkdir()
-            (path / "vectors.npy").touch()
+            matrix = path / "vectors.npy"
             with closing(open_index(index)) as db:
                 info = snapshot(db)
             meta = dict(model_spec("e5-small"), index_id=info["id"], chunks=info["chunks"])
             manifest = path / "metadata.json"
             manifest.write_text(json.dumps(meta), encoding="utf-8")
             rag = RAG(index, mode="hybrid", embedder="e5-small", generator=RecordingGenerator())
+            valid = np.eye(info["chunks"], 384, dtype=np.float32)
+            np.save(matrix, valid)
+            self.assertTrue(rag.health()["ready"])
+            for bad in [valid[:-1], valid[:, :-1], valid.astype(np.float64)]:
+                np.save(matrix, bad)
+                self.assertFalse(rag.health()["ready"])
+            np.save(matrix, valid)
+            for broken in [matrix.read_bytes()[:-1], b"bad header", b""]:
+                matrix.write_bytes(broken)
+                self.assertFalse(rag.health()["ready"])
+                with (
+                    patch("news_rag.retrieval.load_encoder") as load,
+                    self.assertRaises(RAGError) as err,
+                ):
+                    rag.ask(Ask(question="Экспорт зерна", as_of=CUTOFF))
+                self.assertEqual(err.exception.status_code, 503)
+                load.assert_not_called()
+            np.save(matrix, valid)
             self.assertTrue(rag.health()["ready"])
             manifest.write_text(json.dumps(meta | {"revision": "other"}), encoding="utf-8")
             self.assertFalse(rag.health()["ready"])
@@ -314,6 +351,93 @@ class RAGTests(unittest.TestCase):
             rag.ask(Ask(question="Экспорт зерна", as_of=CUTOFF))
         self.assertEqual(error.exception.status_code, 503)
         self.assertEqual(len(generator.calls), 1)
+
+    def test_explicit_channel_is_checked_before_search_and_never_replaced(self):
+        generator = RecordingGenerator()
+        rag = RAG(self.index, generator=generator)
+        with patch("news_rag.rag.search") as find:
+            query = Ask(question="Зерно по данным @unk_nown?", as_of=CUTOFF)
+            result = rag.ask(query)
+            self.assertEqual(result["status"], "needs_clarification")
+            self.assertIn("@unk_nown", result["answer"])
+            stale = Ask(question="Свежие новости @EXAMPLE?", as_of="2026-11-01T00:00:00Z")
+            self.assertEqual(rag.ask(stale)["status"], "insufficient_evidence")
+            find.assert_not_called()
+        self.assertFalse(generator.calls)
+        with patch("news_rag.rag.search", wraps=search) as find:
+            rag.ask(Ask(question="Экспорт по данным @EXAMPLE?", as_of=CUTOFF))
+            self.assertEqual(find.call_args.kwargs["sources"], ["tg:1"])
+            rag.ask(Ask(question="Экспорт, mail@invalid.net", as_of=CUTOFF))
+            self.assertIsNone(find.call_args.kwargs["sources"])
+
+    def test_http_metrics_distinguish_early_stop_and_failed_generation_without_raw_text(self):
+        generator = RecordingGenerator()
+        client = self.enterContext(TestClient(create_app(RAG(self.index, generator=generator))))
+        payload = {"question": "Экспорт зерна, тестовый вопрос", "as_of": CUTOFF}
+        with self.assertLogs("news_rag.rag", level="INFO") as logs:
+            stopped = client.post("/ask", json={"question": "Данные @unknown?"})
+            success = client.post("/ask", json=payload)
+            generator.citation = "c999999"
+            invalid = client.post("/ask", json=payload)
+            with patch.object(generator, "complete", side_effect=LLMError(504, "Таймаут")):
+                timeout = client.post("/ask", json=payload)
+            generator.ready = False
+            self.assertEqual(client.get("/health").status_code, 503)
+            missing = client.post("/ask", json=payload)
+        self.assertEqual(success.json()["request_id"], success.headers["X-Request-ID"])
+        self.assertNotIn("тестовый вопрос", "".join(logs.output))
+        events = [json.loads(row.getMessage().split(" ", 1)[1]) for row in logs.records]
+        self.assertEqual(events[1]["telegram_lag_s"], {"tg:1": 0})
+        self.assertEqual(events[2]["usage"], {"total_tokens": 10})
+        results = [stopped, success, invalid, timeout, missing]
+        for reply, event, code, attempted in zip(
+            results, events, [200, 200, 503, 504, 503], "01110", strict=True
+        ):
+            self.assertEqual(reply.status_code, code)
+            self.assertEqual(reply.headers["X-Generation-Attempted"], attempted)
+            self.assertEqual(reply.headers["X-Request-ID"], event["request_id"])
+            self.assertGreaterEqual(event["latency_ms"], 0)
+            if code != 200:
+                self.assertEqual(event["status"], code)
+
+    def test_concurrent_http_requests_keep_their_snapshot_during_switch(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        current, replacement, new = (folder / f for f in ("current", "replacement", "new.db"))
+        current.symlink_to(self.index)
+        new.write_bytes(self.index.read_bytes())
+        with closing(sqlite3.connect(new)) as db, db:
+            meta = snapshot(db)
+            old_id, meta["id"] = meta["id"], "next"
+            db.execute("UPDATE snapshot SET metadata = ?", (json.dumps(meta),))
+        started, resume = Event(), Event()
+
+        class PausingGenerator(RecordingGenerator):
+            def complete(self, system, payload, timeout):
+                if payload["question"] == "Экспорт зерна":
+                    started.set()
+                    resume.wait(timeout=5)
+                return super().complete(system, payload, timeout)
+
+        client = self.enterContext(
+            TestClient(create_app(RAG(current, generator=PausingGenerator())))
+        )
+
+        def request(question):
+            return client.post("/ask", json={"question": question, "as_of": CUTOFF}).json()
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            first = pool.submit(request, "Экспорт зерна")
+            try:
+                self.assertTrue(started.wait(timeout=5))
+                replacement.symlink_to(new)
+                replacement.replace(current)
+                second = request("Экспорт нефти")
+                self.assertFalse(first.done())
+            finally:
+                resume.set()
+        self.assertEqual(first.result()["snapshot_id"], old_id)
+        self.assertEqual(second["snapshot_id"], "next")
+        self.assertNotEqual(first.result()["request_id"], second["request_id"])
 
     def test_frozen_context_keeps_order_and_rejects_later_evidence(self):
         generator = RecordingGenerator()

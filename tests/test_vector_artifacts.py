@@ -18,6 +18,7 @@ def clear_caches():
     retrieval.cached_vectors.cache_clear()
 
 
+@unittest.skipIf(np is None, "Install NumPy for vector tests")
 class VectorFixture(unittest.TestCase):
     def setUp(self):
         clear_caches()
@@ -29,7 +30,8 @@ class VectorFixture(unittest.TestCase):
         self.path = retrieval.vector_path(self.index, "bge-m3")
         self.path.mkdir()
         self.matrix = self.path / "vectors.npy"
-        self.matrix.touch()
+        self.enterContext(patch.dict(retrieval.EMBEDDING_DIMENSIONS, {"bge-m3": 2}))
+        np.save(self.matrix, np.eye(4, 2, dtype=np.float32))
         self.metadata = self.path / "metadata.json"
         self.meta = dict(retrieval.model_spec("bge-m3"), index_id="snapshot-a", chunks=4)
         self.metadata.write_text(json.dumps(self.meta), encoding="utf-8")
@@ -74,7 +76,6 @@ class FakeEncoder:
         return np.array([[1.0, 0.0]], dtype=np.float32)
 
 
-@unittest.skipIf(np is None, "Install news-rag[semantic] for vector tests")
 class VectorMappingTests(VectorFixture):
     def setUp(self):
         super().setUp()
@@ -88,7 +89,7 @@ class VectorMappingTests(VectorFixture):
         )
 
     def test_readonly_mapping_is_reused_with_stable_ties_and_sparse_ranges(self):
-        with patch.object(np, "load", wraps=np.load) as load:
+        with patch.object(np.lib.format, "open_memmap", wraps=np.lib.format.open_memmap) as load:
             self.assertEqual(list(self.search()), [1, 2, 3])
             subset = self.search(eligible=(2, 3, 4), first=2)
             self.assertEqual(list(subset), [2, 3, 4])

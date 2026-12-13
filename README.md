@@ -208,22 +208,74 @@ python -m scripts.import_telegram --manifest data/processed/telegram/manifest.js
 
 ## Запуск MVP
 
-Из корня проекта, в окружении Python 3.12 с SQLite FTS5:
+Для быстрой проверки контракта без корпуса и ключей после установки пакета
+выполните `python -m unittest discover -s tests -p test_rag.py`. Тесты поднимают
+приложение с временным индексом и подменяют генератор. Для полноценной
+проверки через HTTP следуйте инструкции ниже.
+
+Для первого запуска нужны Python 3.12 с SQLite FTS5, доступ к исходному снимку и
+локальные веса моделей. Команды выполняются из корня репозитория.
+
+1. Установите зависимости в чистое окружение.
 
 ```bash
-python -m pip install -e '.[semantic]'
-news-rag-index build --index data/index/hw3-dates-v2/news.sqlite3
-news-rag-index embed --index data/index/hw3-dates-v2/news.sqlite3 --embedder bge-m3
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[semantic]' -r requirements-data.txt
+```
+
+2. Получите [снимок EDA](https://github.com/bruhwalk/news-rag/releases/tag/eda-data-v1)
+и подготовьте индекс. Повторно создавать готовые файлы не нужно.
+При первом запуске загрузятся токенизаторы E5 и веса BGE-M3.
+Сборка векторов всего корпуса — отдельная длительная операция.
+
+```bash
+python scripts/download_eda_data.py
+cp docs/reference/trade_news_full.json data/trade_news_manifest.json
+python -m scripts.import_trade_news --manifest data/trade_news_manifest.json
+python -m scripts.import_telegram --manifest data/processed/telegram/manifest.json
+export NEWS_RAG_INDEX=data/index/hw3-dates-v2/news.sqlite3
+news-rag-index build --index "$NEWS_RAG_INDEX"
+news-rag-index embed --index "$NEWS_RAG_INDEX" --embedder bge-m3
+```
+
+Обычная команда `embed` считает в FP32. Чтобы повторить режим индексирования
+архива на Apple Silicon, **вместо** неё после `build` выполните
+
+```bash
+python research/experiments/analysis/build_vectors_mps.py "$NEWS_RAG_INDEX" bge-m3 \
+  --device mps --fp16 --batch-size 64
+```
+
+Матрица сохраняется в FP32 в обоих случаях. При пересборке изменится ID
+снимка, а различия в точности вычислений могут изменить порядок фрагментов.
+
+3. В новой сессии снова задайте `NEWS_RAG_INDEX` или укажите его в локальном
+`.env`. Для генерации через OpenRouter задайте там же `OPENROUTER_API_KEY`
+(пример в `.env.example`). Запросы к провайдеру оплачиваются отдельно.
+Для проверки поиска без ключа используйте
+`news-rag-ask "Экспорт зерна" --search-only --as-of 2026-11-09T01:00:00+03:00`.
+
+```bash
 export NEWS_RAG_INDEX=data/index/hw3-dates-v2/news.sqlite3
 export NEWS_RAG_RERANKER=off
-news-rag-ask 'Какой была доля платежей в рублях за экспортные поставки в марте 2026 года?' \
-  --as-of 2026-11-09T01:00:00+03:00
 python -m uvicorn news_rag.api:app --host 127.0.0.1 --port 8000
 ```
 
-Для сборки нужны оба подготовленных JSONL. Данные и индекс хранятся локально.
-Стартовые модели требуют отдельной оценки на development; их наличие в коде
-не подтверждает выигрыш по качеству.
+4. После прогрева из второго терминала проверьте готовность и задайте вопрос
+на дату архива. Для текущих новостей нужен [обновляемый индекс](#ежедневное-обновление).
+
+```bash
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/ask -H 'Content-Type: application/json' \
+  -d '{"question":"Как изменились отгрузки группы Астра за 2025 год?","as_of":"2026-11-09T01:00:00+03:00"}'
+```
+
+В `/health` ожидаем `ready=true`. При ответе `answered` проверяем, что ID
+в `claims[].evidence_ids` разрешаются через `sources[].evidence_id`. Варианты
+`needs_clarification` и `insufficient_evidence` означают уточнение и отказ.
+Для устаревшего снимка текущий запрос должен вернуть ограничение.
+Готовность процесса сама по себе не подтверждает наличие свежих данных.
 
 ### Миграция индекса
 
@@ -264,8 +316,7 @@ Uvicorn и обслуживает запросы через `POST /ask`. Оба 
 }
 ```
 
-Для генерации нужен `OPENROUTER_API_KEY`. Скопируйте `.env.example` в `.env`
-и задайте ключ. Загружается только `.env` проекта или явный `NEWS_RAG_DOTENV`.
+Загружается только `.env` проекта или явный `NEWS_RAG_DOTENV`.
 По умолчанию используется `qwen/qwen3.8-27b` через OpenRouter с endpoint
 `deepinfra/fp8` и отключёнными переключениями провайдера. `NEWS_RAG_MODEL`
 и `NEWS_RAG_PROVIDER` позволяют выбрать другую публичную модель и её endpoint.
@@ -275,6 +326,41 @@ Uvicorn и обслуживает запросы через `POST /ask`. Оба 
 Передавайте внешнему провайдеру только допустимые материалы.
 Промпт находится в [answer.md](src/news_rag/prompts/answer.md); ссылки подставляет
 приложение из разрешённых фрагментов, а не модель.
+
+### Локальная генерация без ключей
+
+Для повторения нагрузочного теста используйте тот же индекс и API с локальным
+[llama.cpp b13171](https://github.com/ggml-org/llama.cpp/releases/tag/b13171).
+Из [Qwen2.5-3B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/tree/7dabda4d13d513e3e842b20f0d435c732f172cbe)
+скачайте `qwen2.5-3b-instruct-q4_k_m.gguf` в `data/models/`.
+SHA-256 файла — `626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d`.
+
+В первом терминале запустите генератор. Путь к `llama-server` должен быть в `PATH`.
+
+```bash
+llama-server -m data/models/qwen2.5-3b-instruct-q4_k_m.gguf \
+  --alias qwen2.5-3b-instruct-q4_k_m --host 127.0.0.1 --port 18081 \
+  -np 1 -c 16384 --no-cache-prompt --cache-ram 0 --no-webui
+```
+
+Во втором терминале вместо шага 3 запустите приложение из окружения проекта.
+
+```bash
+curl -fsS http://127.0.0.1:18081/health
+export NEWS_RAG_INDEX=data/index/hw3-dates-v2/news.sqlite3
+export NEWS_RAG_RETRIEVAL=hybrid NEWS_RAG_EMBEDDER=bge-m3 NEWS_RAG_RERANKER=off
+export NEWS_RAG_DOTENV=/dev/null NEWS_RAG_TIMEOUT=30
+export NEWS_RAG_BASE_URL=http://127.0.0.1:18081/v1
+export NEWS_RAG_MODEL=qwen2.5-3b-instruct-q4_k_m
+python -m uvicorn news_rag.api:app --host 127.0.0.1 --port 8000
+```
+
+Для `http://127.0.0.1:<порт>/v1` клиент отключает передачу ключей и системный
+прокси. Малая модель использует [краткую инструкцию](src/news_rag/prompts/local.md).
+JSON-схема ограничивает ответ одним утверждением с одной-двумя ссылками
+из контекста. Сервер дополнительно проверяет структуру ответа и ID. Это отдельный профиль для воспроизведения
+нагрузки. Проверка готовности API не обращается к генератору. Для проверки
+всего пути выполните запрос из шага 4 в третьем терминале.
 
 ### Время и обновления
 
@@ -293,12 +379,14 @@ Uvicorn и обслуживает запросы через `POST /ask`. Оба 
   Для запроса о текущем курсе валют нужен источник котировок. В новостном
   корпусе можно искать опубликованные значения на заданную дату.
 - Запрос без исторического `as_of` и периода по умолчанию считается текущим,
-  даже без слов «сегодня» или «последние». Для исторического запроса задавайте
+  если не распознан исторический период вроде «за 2025 год».
+  Для точной временной границы задавайте
   `as_of` или период. `NEWS_RAG_MAX_LAG_HOURS` и `NEWS_RAG_RECENT_WINDOW_DAYS`
   настраивают отставание и окно публикаций.
 - Свежесть хранится отдельно по ID канала или веб-источника в `freshness.sources`.
   Полная успешная выгрузка создаёт рядом `<имя>.sources.json`, включая каналы
-  без новых постов. Ограниченная по числу сообщений выгрузка не обновляет отметку.
+  без новых постов. Если `--limit` прервал обход до конца периода,
+  отметка не обновляется.
   Добавляйте эти отчёты через `build --source-update`; даты отчёта после `as_of`
   не используются. Сводка по корпусам доступна в `freshness.corpora`.
 - Для обновления повторно выгружайте согласованные Telegram-каналы с перекрытием
@@ -309,7 +397,8 @@ Uvicorn и обслуживает запросы через `POST /ask`. Оба 
   `metadata.deleted=true` и временем `metadata.observed_at`.
 - Собирайте новый индекс с исходными снимками и всеми накопленными файлами
   обновлений: `news-rag-index build --index data/index/news-next.sqlite3
-  --telegram-update <новый.jsonl>`. Флаги `--telegram-update` и `--trade-update`
+  --telegram-update <новый.jsonl> --source-update <новый.sources.json>`.
+  Парный отчёт экспортёра обязателен. Флаги обновления
   можно повторять. Постройте векторы для нового индекса и после проверки
   запустите сервис с `NEWS_RAG_INDEX`, указывающим на новый файл. Для рабочего
   режима поставьте выгрузку и сборку в ежедневное расписание среды, где есть
@@ -328,31 +417,75 @@ news-rag-index embed --index data/index/news-next.sqlite3
 
 ### Ежедневное обновление
 
-Подготовьте авторизованную пользовательскую сессию Telegram и задайте
-`TELEGRAM_API_ID` и `TELEGRAM_API_HASH` в окружении или локальном `.env`.
-Из корня проекта:
+В macOS или Linux дополните окружение MVP командой
+`python -m pip install -r requirements-telegram.txt`. Сначала подготовьте
+[пользовательскую сессию](#разовая-выгрузка-telegram) и задайте в локальном
+`.env` переменные `TELEGRAM_API_ID` и `TELEGRAM_API_HASH`. Используйте только
+согласованные каналы. Если запускали локальную модель в этом же терминале,
+выполните `unset NEWS_RAG_DOTENV`, чтобы команда прочитала `.env`.
+Для исходных 12 каналов выполните из корня проекта
 
 ```bash
-python -m scripts.refresh_telegram --channels @channel_one @channel_two
+python -m scripts.refresh_telegram --channels \
+  prime1 selfinvestor interfaxonline thebell_io bitkogan ecotopor \
+  t_jrnl banksta ostorozhno_novosti meduzalive faridaily24 fontankaspb \
+  --reuse-index data/index/hw3-dates-v2/news.sqlite3
 ```
 
-Команда выгружает последние семь дней, добавляет накопленные обновления и отметки
-по каналам, собирает новый индекс и векторы, проверяет их совместимость и только
-после успеха атомарно переключает `data/index/current`. Для API задайте
-`NEWS_RAG_INDEX=data/index/current/news.sqlite3`. Один запрос использует один
-снимок, даже если переключение произошло во время обработки.
+При первом обновлении берём векторы из указанного архива, в дальнейшем —
+из `data/index/current`. После успешной сборки запустите API с
+`NEWS_RAG_INDEX=data/index/current/news.sqlite3`. Смена ссылки подхватывается
+на следующем запросе. Архив для экспериментов остаётся неизменным.
 
-Для ежедневного запуска в 03:00 по часовому поясу машины добавьте в её crontab
-строку с собственным абсолютным путём проекта и согласованными каналами:
+- Загрузка начинается за семь дней до запуска или за сутки до самой ранней
+  отметки выбранных каналов, если она старше. Дата начала округляется до дня UTC.
+  Если добавляете канал, сначала подготовьте его историю и новый исходный снимок.
+- Пары JSONL и `.sources.json` в `data/raw/telegram/updates/` составляют историю.
+  Сохраняйте их при смене версий. Для повторной сборки без Telegram используйте
+  `--from-export data/raw/telegram/updates/<имя>.jsonl` вместо `--channels ...`.
+  Нужны отметки всех каналов исходного набора.
+- Заново собираются SQLite и FTS5. Для неизменных фрагментов той же версии
+  копируются строки матрицы эмбеддингов. После проверок активируется каталог
+  из `data/index/releases/`. Ошибка до переключения оставляет прежний индекс.
+  Два процесса обновления с общей папкой выгрузок одновременно не работают.
+- Регулярный запуск требует включённого планировщика на целевом хосте.
+  Сначала проверьте команду вручную. Создайте `logs/`, подставьте абсолютный
+  путь и имена каналов в пример для crontab. Рабочий каталог и исполняемый файл
+  должны быть доступны планировщику. Два запуска с интервалом 12 ч оставляют
+  время на сборку и повторы до порога 24 ч.
 
 ```cron
-0 3 * * * cd /path/to/news-rag && .venv/bin/python -m scripts.refresh_telegram --channels @channel_one @channel_two >> logs/refresh.log 2>&1
+0 3,15 * * * cd /path/to/news-rag && .venv/bin/python -m scripts.refresh_telegram --channels prime1 selfinvestor interfaxonline thebell_io bitkogan ecotopor t_jrnl banksta ostorozhno_novosti meduzalive faridaily24 fontankaspb --reuse-index data/index/hw3-dates-v2/news.sqlite3 >> logs/refresh.log 2>&1
 ```
 
-Предварительно создайте `logs/`. При ошибке выгрузки или сборки рабочий снимок
-сохраняется. Старые исправления вне семидневного окна и удаления требуют
-отдельного наблюдения. Архив Trade не обновляется этой командой и не считается
-свежим из-за обновления Telegram. Расписание устанавливается в целевой среде.
+Trade обновляется отдельным импортом. Старые правки вне окна и удаления
+требуют отдельного наблюдения. Следите за временем успешного обхода источников,
+объёмом каталогов и ошибками. Храните последний рабочий и предыдущий проверенный
+снимок, освобождайте место только после завершения запросов к старым версиям.
+
+### Нагрузочная проверка
+
+Запустите [локальный профиль](#локальная-генерация-без-ключей) на фиксированном архиве. В отдельном терминале
+из корня проекта выполните команду в активированном окружении. Для запущенного
+варианта через OpenRouter это до 81 платного вызова без автоматических повторов.
+
+```bash
+mkdir -p logs
+python -m scripts.benchmark_api reports/load-questions.jsonl \
+  --clients 1 2 4 1 --output logs/load-api.json
+```
+
+Выберите новый путь для каждого отчёта. Первый запрос для прогрева исключён
+из статистики. Последняя серия повторяет первую для контроля изменения
+условий на стенде. Для проверки масштабирования остановите только
+`llama-server`, замените `-np 1 -c 16384` на `-np 2 -c 32768` и проверьте
+его `/health`. С тем же процессом API повторите команду нагрузки с
+`--clients 4 --output logs/load-api-2-slots.json`. Контекст на слот сохраняется.
+
+Клиент проверяет `snapshot_id` и заголовки `X-Request-ID`,
+`X-Generation-Attempted`. Попытка обращения к модели не гарантирует успешный
+ответ или списание. Статус, длительность и использование модели можно сопоставить
+по ID с записями `rag_result` в stderr. [Методика и результаты](docs/ml_system_design_doc.md#48-нагрузочное-тестирование).
 
 ### Исследования
 
@@ -370,7 +503,7 @@ python -m scripts.refresh_telegram --channels @channel_one @channel_two
 - [x] Проверить `as_of`, обновления, свежесть и фиксацию контекста.
 - [x] Сравнить BM25/Hybrid и два реранкера с вариантом без реранжирования на фиксированном dev.
 - [x] Измерить качество ответов, задержки и API-стоимость baseline/MVP на dev.
-- [ ] Сравнить BGE-M3 с E5-small/base при одинаковом протоколе поиска.
+- [x] Сравнить BGE-M3 с E5-small/base при одинаковом протоколе поиска.
 - [ ] Проверить качество на закрытом тесте с независимой оценкой ответов.
 - [x] Подготовить команду ежедневной выгрузки и атомарного переключения снимка.
 - [ ] Включить расписание в целевой среде.
