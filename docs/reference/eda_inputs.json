@@ -1,0 +1,14 @@
+{
+  "schema_version": "eda-snapshot-v1",
+  "snapshot_id": "eda-data-v1",
+  "archive": {
+    "filename": "eda-inputs-20261109.tar.gz",
+    "url": "https://github.com/bruhwalk/news-rag/releases/download/eda-data-v1/eda-inputs-20261109.tar.gz",
+    "bytes": 197272482,
+    "sha256": "0d03dd867a7f83b5594dc6fb2a34122b5785dc5640b4df72046e9f9fa1a16821"
+  },
+  "input_manifests": [
+    "docs/reference/telegram_all12.json",
+    "docs/reference/trade_news_full.json"
+  ]
+}

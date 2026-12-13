@@ -1,0 +1,483 @@
+{
+  "schema": "news-rag-public-dev-validation-v1",
+  "evaluated_on": "2026-12-06",
+  "split": "dev",
+  "closed_test_inference_runs": 0,
+  "weights_finetuned": false,
+  "data": {
+    "snapshot_id": "808194eb777a4b63ab938565dad55110",
+    "searchable_publications": 150707,
+    "searchable_telegram_publications": 89828,
+    "searchable_web_publications": 60879,
+    "chunks": 196635,
+    "availability_policy": "observed-version-v1",
+    "availability_rule": "Known observed_at is required; available_at is the maximum of observed_at and known published_at/edited_at.",
+    "unknown_web_publication_dates_not_imputed": true,
+    "dev_questions": 50,
+    "closed_test_questions": 50,
+    "reserve_questions": 23,
+    "dev_expected_actions": {
+      "answer": 40,
+      "insufficient_evidence": 8,
+      "needs_clarification": 2
+    },
+    "dev_seed_facts": 73,
+    "dev_groups": 38,
+    "positive_dev_groups": 36,
+    "current_searches": 44,
+    "historical_empty_controls": 6,
+    "current_as_of": "2026-11-09T01:00:00+03:00",
+    "freshness": "off_for_archive_experiment",
+    "index_sha256": "a0572f45b77b3171832f0fc15bdfbf546b1b3fa8778aa6ad7b08a27ccf40c565",
+    "vectors_sha256": "249493ee81c79cc38e7d3d503771a6ae14d0f1fbb589cfa0824d0a0592f1f8a3",
+    "bank_manifest_sha256": "e9238dae24406c8dfdb201cc31d56dd4447087a997c0e071f020b0113ed28ac5"
+  },
+  "fixed_configuration": {
+    "hybrid": {
+      "bm25_pool": 50,
+      "dense_pool": 50,
+      "rrf_k": 60,
+      "candidate_depth": 20,
+      "dense_search": "exact_dot_product"
+    },
+    "context": {
+      "max_chunks": 8,
+      "max_chars": 17000,
+      "max_chunks_per_document": 2,
+      "whole_chunks": true,
+      "contact_masking": true
+    },
+    "embedder": {
+      "model": "BAAI/bge-m3",
+      "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+      "dimensions": 1024
+    },
+    "selected_reranker": {
+      "model": "BAAI/bge-reranker-v2-m3",
+      "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+      "dtype": "float32"
+    },
+    "compared_qwen_reranker": {
+      "model": "Qwen/Qwen3-Reranker-0.6B",
+      "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473",
+      "dtype": "float32",
+      "attention": "eager"
+    },
+    "generator": {
+      "model": "qwen/qwen3.6-35b-a3b",
+      "provider": "deepinfra/fp8",
+      "temperature": 0,
+      "reasoning": false,
+      "max_output_tokens": 1024,
+      "fallback": false,
+      "immutable_weight_revision_exposed": false
+    },
+    "generation_repetitions_per_question_per_arm": 1,
+    "balanced_first_arm_order": [
+      25,
+      25
+    ]
+  },
+  "experiments": {
+    "primary_retrieval": {
+      "positive_questions": 40,
+      "metric_scope": "incomplete_seed_evidence_diagnostic",
+      "arms": {
+        "bm25": {
+          "question_macro": {
+            "seed_fact_recall@5": 0.5,
+            "seed_fact_recall@10": 0.575,
+            "seed_fact_recall@20": 0.7125,
+            "seed_fact_recall@context": 0.5125,
+            "all_seed_facts@20": 0.7,
+            "all_seed_facts_in_context": 0.475
+          },
+          "latency_after_first": {
+            "n": 43,
+            "p50_ms": 308.4024169947952,
+            "p95_ms": 415.81207915442064
+          }
+        },
+        "hybrid": {
+          "question_macro": {
+            "seed_fact_recall@5": 0.775,
+            "seed_fact_recall@10": 0.9125,
+            "seed_fact_recall@20": 0.975,
+            "seed_fact_recall@context": 0.8875,
+            "all_seed_facts@20": 0.975,
+            "all_seed_facts_in_context": 0.875
+          },
+          "latency_after_first": {
+            "n": 43,
+            "p50_ms": 985.1344169583172,
+            "p95_ms": 15973.437091184314
+          }
+        }
+      },
+      "full_seed_context_questions": {
+        "bm25": 19,
+        "hybrid": 35
+      }
+    },
+    "hybrid_latency_fix": {
+      "change": "bounded fingerprint-keyed metadata cache and read-only mmap cache",
+      "before": {
+        "n": 43,
+        "p50_ms": 985.1344169583172,
+        "p95_ms": 15973.437091184314
+      },
+      "after_passes": [
+        {
+          "n": 43,
+          "p50_ms": 1066.389709012583,
+          "p95_ms": 1201.6255788737908
+        },
+        {
+          "n": 43,
+          "p50_ms": 1056.4605839317665,
+          "p95_ms": 1180.5842916364782
+        }
+      ],
+      "quality_equivalent_questions_per_pass": 50,
+      "equivalence_scope": "exact top20 ranks/scores, contexts and seed coverage",
+      "underlying_os_open_delay_cause_identified": false
+    },
+    "rerankers": {
+      "positive_questions": 40,
+      "stage_latency_nonempty_queries": 44,
+      "arms": {
+        "none": {
+          "full_seed_context_questions": 35,
+          "question_macro": {
+            "seed_fact_recall@5": 0.775,
+            "seed_fact_recall@10": 0.9125,
+            "seed_fact_recall@20": 0.975,
+            "seed_fact_recall@context": 0.8875,
+            "all_seed_facts@20": 0.975,
+            "all_seed_facts_in_context": 0.875
+          },
+          "stage_latency": {
+            "n": 0,
+            "p50_ms": null,
+            "p95_ms": null
+          }
+        },
+        "qwen3-0.6b": {
+          "full_seed_context_questions": 38,
+          "question_macro": {
+            "seed_fact_recall@5": 0.925,
+            "seed_fact_recall@10": 0.9625,
+            "seed_fact_recall@20": 0.975,
+            "seed_fact_recall@context": 0.9625,
+            "all_seed_facts@20": 0.975,
+            "all_seed_facts_in_context": 0.95
+          },
+          "stage_latency": {
+            "n": 44,
+            "p50_ms": 5295.059479016345,
+            "p95_ms": 6969.695402536309
+          }
+        },
+        "bge-m3": {
+          "full_seed_context_questions": 38,
+          "question_macro": {
+            "seed_fact_recall@5": 0.925,
+            "seed_fact_recall@10": 0.975,
+            "seed_fact_recall@20": 0.975,
+            "seed_fact_recall@context": 0.9625,
+            "all_seed_facts@20": 0.975,
+            "all_seed_facts_in_context": 0.95
+          },
+          "stage_latency": {
+            "n": 44,
+            "p50_ms": 1226.709604030475,
+            "p95_ms": 1421.2029796035495
+          }
+        }
+      },
+      "selection": "maximum full seed-context coverage, then macro coverage; lower p95 at equal quality",
+      "selected": "bge-m3",
+      "learned_minus_none_full_context_delta": 0.075,
+      "learned_minus_none_ci95": [
+        0.0,
+        0.16666666666666666
+      ],
+      "bootstrap_groups": 36,
+      "bootstrap_draws": 10000,
+      "bootstrap_seed": 20261205
+    },
+    "full_rag": {
+      "baseline": "Hybrid BGE-M3 + generator",
+      "mvp": "same + BGE-reranker-v2-m3",
+      "arms": {
+        "baseline": {
+          "questions": 50,
+          "positive_questions": 40,
+          "acceptable": {
+            "pass": 39,
+            "denominator": 50,
+            "rate": 0.78
+          },
+          "acceptability_by_expected_action": {
+            "answer": {
+              "pass": 31,
+              "denominator": 40,
+              "rate": 0.775
+            },
+            "insufficient_evidence": {
+              "pass": 8,
+              "denominator": 8,
+              "rate": 1.0
+            },
+            "needs_clarification": {
+              "pass": 0,
+              "denominator": 2,
+              "rate": 0.0
+            }
+          },
+          "supported_claims": {
+            "pass": 37,
+            "denominator": 39,
+            "rate": 0.9487179487179487
+          },
+          "answer_fact_completeness_macro": 0.825,
+          "answer_fact_completeness_micro": 0.8082191780821918,
+          "execution_errors": 1,
+          "latency_all_including_errors": {
+            "n": 50,
+            "p50_ms": 2845.452145964373,
+            "p95_ms": 17951.61418748321
+          },
+          "latency_api_rows_including_errors": {
+            "n": 44,
+            "p50_ms": 2889.632958045695,
+            "p95_ms": 18126.645062479656
+          },
+          "api_attempts": 44,
+          "local_empty_corpus_refusals": 6,
+          "actual_cost_usd": "0.02067550",
+          "prompt_tokens": 161155,
+          "completion_tokens": 4800
+        },
+        "mvp": {
+          "questions": 50,
+          "positive_questions": 40,
+          "acceptable": {
+            "pass": 43,
+            "denominator": 50,
+            "rate": 0.86
+          },
+          "acceptability_by_expected_action": {
+            "answer": {
+              "pass": 35,
+              "denominator": 40,
+              "rate": 0.875
+            },
+            "insufficient_evidence": {
+              "pass": 8,
+              "denominator": 8,
+              "rate": 1.0
+            },
+            "needs_clarification": {
+              "pass": 0,
+              "denominator": 2,
+              "rate": 0.0
+            }
+          },
+          "supported_claims": {
+            "pass": 43,
+            "denominator": 45,
+            "rate": 0.9555555555555556
+          },
+          "answer_fact_completeness_macro": 0.9,
+          "answer_fact_completeness_micro": 0.863013698630137,
+          "execution_errors": 1,
+          "latency_all_including_errors": {
+            "n": 50,
+            "p50_ms": 4043.3497295016423,
+            "p95_ms": 7023.992872599038
+          },
+          "latency_api_rows_including_errors": {
+            "n": 44,
+            "p50_ms": 4105.274917033967,
+            "p95_ms": 7940.377984906086
+          },
+          "api_attempts": 44,
+          "local_empty_corpus_refusals": 6,
+          "actual_cost_usd": "0.02212575",
+          "prompt_tokens": 166471,
+          "completion_tokens": 5767
+        }
+      },
+      "paired": {
+        "acceptable_all50": {
+          "delta": 0.08,
+          "groups": 38,
+          "questions": 50,
+          "draws": 10000,
+          "seed": 20261206,
+          "ci95": [
+            0.0,
+            0.18
+          ]
+        },
+        "acceptable_positive40": {
+          "delta": 0.1,
+          "groups": 36,
+          "questions": 40,
+          "draws": 10000,
+          "seed": 20261206,
+          "ci95": [
+            0.0,
+            0.225
+          ]
+        },
+        "fact_completeness_positive40": {
+          "delta": 0.075,
+          "groups": 36,
+          "questions": 40,
+          "draws": 10000,
+          "seed": 20261206,
+          "ci95": [
+            0.0,
+            0.16666666666666666
+          ]
+        }
+      },
+      "win_dev_ids": [
+        "nr-020",
+        "nr-052",
+        "nr-070",
+        "nr-086",
+        "nr-092"
+      ],
+      "loss_dev_ids": [
+        "nr-041"
+      ],
+      "unchanged": 44,
+      "total_api_attempts": 88,
+      "total_actual_api_cost_usd": "0.04280125",
+      "unknown_billing_rows": 0,
+      "budget_violation_rows": 0,
+      "error_counts": {
+        "baseline_format_length": 1,
+        "mvp_output_token_limit": 1
+      }
+    }
+  },
+  "semantic_assessment": {
+    "origin": "source-based reviews by LLM assistants, not human annotation",
+    "first_reviews": 100,
+    "first_review_assistants": 4,
+    "second_reviews": 25,
+    "second_random_reviews": 10,
+    "second_acceptability_agreement": {
+      "same": 24,
+      "total": 25
+    },
+    "second_random_agreement": {
+      "same": 10,
+      "total": 10
+    },
+    "shared_base_model_and_rubric": true,
+    "first_labels_overwritten": 0,
+    "criteria": [
+      "factual_correctness",
+      "groundedness",
+      "temporal_correctness",
+      "completeness",
+      "action_appropriateness",
+      "relevance_clarity"
+    ],
+    "primary_gate": "all applicable criteria plus citation/action guards; completeness follows question scope",
+    "raw_gold_fact_coverage": "diagnostic; not a mandatory all-gold primary gate"
+  },
+  "acceptability_sensitivity": {
+    "primary": {
+      "baseline": {
+        "pass": 39,
+        "denominator": 50,
+        "rate": 0.78
+      },
+      "mvp": {
+        "pass": 43,
+        "denominator": 50,
+        "rate": 0.86
+      }
+    },
+    "accept_rounded_fx": {
+      "baseline": {
+        "pass": 40,
+        "denominator": 50,
+        "rate": 0.8
+      },
+      "mvp": {
+        "pass": 43,
+        "denominator": 50,
+        "rate": 0.86
+      }
+    },
+    "exclude_report_date_ambiguity_nr020": {
+      "baseline": {
+        "pass": 39,
+        "denominator": 49,
+        "rate": 0.7959183673469388
+      },
+      "mvp": {
+        "pass": 42,
+        "denominator": 49,
+        "rate": 0.8571428571428571
+      }
+    },
+    "both_relaxed_rounding_and_exclude_nr020": {
+      "baseline": {
+        "pass": 40,
+        "denominator": 49,
+        "rate": 0.8163265306122449
+      },
+      "mvp": {
+        "pass": 42,
+        "denominator": 49,
+        "rate": 0.8571428571428571
+      }
+    },
+    "strict_all_gold_fact_gate_diagnostic": {
+      "baseline": {
+        "pass": 39,
+        "denominator": 50,
+        "rate": 0.78
+      },
+      "mvp": {
+        "pass": 42,
+        "denominator": 50,
+        "rate": 0.84
+      }
+    }
+  },
+  "limitations": [
+    "Dev-selected configuration; paired confidence intervals include zero, no held-out improvement claim.",
+    "Seed evidence alternatives are incomplete; retrieval metrics are not exhaustive recall or nDCG.",
+    "Grouped benchmark is not a temporal holdout; six historical controls have empty corpora.",
+    "No human review or closed-test inference; shared-model reviews measure agreement, not independent truth.",
+    "News-supported claims are not independently fact-checked against the world.",
+    "Archive freshness is disabled; current-feed freshness and nonempty historical retrieval remain unvalidated.",
+    "One sequential local warm run is not an SLA or proof that reranking lowers latency; median is higher with MVP.",
+    "Observed SDK/file-opening tails have unresolved causes; model setup excluded from full-RAG timings.",
+    "Raw questions, answers, source excerpts, closed-test identifiers and full logs are omitted from this public aggregate."
+  ],
+  "source_sha256": {
+    "experiments/retrieval_dev_results.md": "0a78efd22ec695c45716bc320c9e4fbec68be462e820ee5d1ef8a5dc432b91b7",
+    "experiments/rerankers_dev_results.md": "59dcc4f9ab40bd877f978c0b92da80e2f56fca47d827b521885bf07bf3a5bd6e",
+    "experiments/rag_dev_results.md": "d55f44db3d149780197e24074db357465a6977948cdab9541612de08479026b5",
+    "artifacts/hw3-rag-dev/aggregate.json": "d1a77c478eb9e1c4e98b77c600966e3bc54550a905815cb4046f688541e539ce",
+    "artifacts/hw3-rag-dev/sensitivity.json": "bbc9fb6050822f1e94969d6bf77e3aba5aa40839d92d6b392426d57549f6ede9",
+    "artifacts/hw3-rag-dev/generation-metadata-summary.json": "8f759acb21cab499feb8389ab21d798f565413b290198cd4bbee30388bb49baa",
+    "artifacts/hw3-rerankers-dev/v3/none.json": "8506276e26b186fdef8cc5eafac7b1d029038b5498eecfebb451ff11f560ce3c",
+    "artifacts/hw3-rerankers-dev/v3/qwen3-0.6b.json": "9216f588c03d212743dd2f5acf0cff3c76a2f487bb16e4228dc53efbde9d56da",
+    "artifacts/hw3-rerankers-dev/v3/bge-m3.json": "7fb6f8133b07815fc0276cb9b052995b7db0ea071aa49142e0ab4a367403c4d1",
+    "artifacts/hw3-retrieval-dev/bm25.json": "e8b03597b7e3d11a2af5b7f6557af3616dd460dbb4ee695342438b9cf8a836fd",
+    "artifacts/hw3-retrieval-dev/hybrid-bge-m3.json": "c702c2eae67700bc60eaa26f173596e1abf09537bdd6d67806017a4a58652f46",
+    "artifacts/hw3-retrieval-latency-fix/hybrid-after-pass1.json": "15dfca5936b85276daa592e0c5d9203a92d31659747d609c898a401cf5bab1f7",
+    "artifacts/hw3-retrieval-latency-fix/hybrid-after-pass2.json": "ce9984531645f93b30ad1cc999dbf8c7bc29e5c5da9dc6e5788d85ec88c37c27"
+  }
+}
