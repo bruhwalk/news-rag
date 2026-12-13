@@ -26,6 +26,37 @@ def response(status="answered", generated="1", snapshot="s1", code=200):
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_costs_join_unique_ids_and_exclude_warmup_and_private_fields(self):
+        def sample(key, attempted=True):
+            return {"request_id": key, "generation_attempted": attempted}
+
+        log = Path(self.enterContext(TemporaryDirectory())) / "server.log"
+        log.write_text(
+            'INFO rag_result {"request_id":"warm","usage":{"cost":0.8}}\n'
+            'rag_result {"request_id":"r","provider":"p","response_model":"m",'
+            '"usage":{"prompt_tokens":12,"cost":0.01,"private":"private"},"private":"private"}\n'
+            'rag_result {"request_id":"unrelated","usage":{"cost":7}}\n'
+            "rag_result broken\n"
+        )
+        run = {"samples": [sample("r"), sample("refusal", False)]}
+        report = {"warmup": sample("warm"), "runs": [run]}
+        bench.attach_costs(report, log)
+        self.assertEqual(report["warmup"]["cost_usd"], 0.8)
+        self.assertEqual(run["cost_usd"], 0.01)
+        first = run["samples"][0]
+        self.assertEqual((first["response_model"], first["provider"]), ("m", "p"))
+        self.assertEqual(first["usage"]["prompt_tokens"], 12)
+        self.assertNotIn("private", json.dumps(report))
+
+        with log.open("a") as stream:
+            stream.write('rag_result {"request_id":"r","usage":{"cost":0.01}}\n')
+            stream.write('rag_result {"request_id":"no_cost","usage":{"total_tokens":12}}\n')
+        run["samples"].extend([sample("no_cost"), sample("missing"), {}])
+        bench.attach_costs(report, log)
+        self.assertIsNone(run["cost_usd"])
+        self.assertEqual([s["cost_usd"] for s in run["samples"]], [None, 0, None, None, None])
+        self.assertNotIn("usage", first)
+
     def client(self, handler):
         return self.enterContext(
             httpx.Client(base_url="http://test", transport=httpx.MockTransport(handler))

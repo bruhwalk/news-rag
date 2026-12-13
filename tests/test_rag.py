@@ -48,7 +48,12 @@ class RecordingGenerator:
                 ],
                 "message": None,
             }
-        ), {"usage": {"total_tokens": 10}}
+        ), {
+            "usage": {"total_tokens": 10},
+            "provider": "example",
+            "response_model": "model-v1",
+            "request_id": "upstream-private",
+        }
 
 
 def telegram(message_id, text, *, published_at, observed_at):
@@ -388,6 +393,9 @@ class RAGTests(unittest.TestCase):
         self.assertNotIn("тестовый вопрос", "".join(logs.output))
         events = [json.loads(row.getMessage().split(" ", 1)[1]) for row in logs.records]
         self.assertEqual(events[1]["telegram_lag_s"], {"tg:1": 0})
+        self.assertNotIn("upstream-private", "".join(logs.output))
+        self.assertEqual(events[1]["provider"], "example")
+        self.assertEqual(events[1]["response_model"], "model-v1")
         self.assertEqual(events[2]["usage"], {"total_tokens": 10})
         results = [stopped, success, invalid, timeout, missing]
         for reply, event, code, attempted in zip(

@@ -14,10 +14,11 @@ from functools import lru_cache
 from importlib.resources import files
 from pathlib import Path
 from time import monotonic
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import uuid4
 
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     ConfigDict,
@@ -75,10 +76,21 @@ MAX_LAG = timedelta(hours=24)
 RECENT_WINDOW = timedelta(days=30)
 
 
+def check_utc_range(value: datetime) -> datetime:
+    try:
+        value.astimezone(UTC)
+    except OverflowError:
+        raise ValueError("Дата выходит за допустимые границы при переводе в UTC.") from None
+    return value
+
+
+Timestamp = Annotated[AwareDatetime, AfterValidator(check_utc_range)]
+
+
 class Period(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    start: AwareDatetime = Field(alias="from")
-    end: AwareDatetime = Field(alias="to")
+    start: Timestamp = Field(alias="from")
+    end: Timestamp = Field(alias="to")
     kind: Literal["publication", "event"]
 
     @model_validator(mode="after")
@@ -91,7 +103,7 @@ class Period(BaseModel):
 class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     question: str = Field(min_length=1, max_length=2000)
-    as_of: AwareDatetime | None = None
+    as_of: Timestamp | None = None
     period: Period | None = None
 
     @model_validator(mode="after")
@@ -622,6 +634,9 @@ class RAG:
             raw, generation = self.generator.complete(self.prompt, payload, budget)
             trace["generation"] = generation
             metrics["generation_ms"] = generation.get("latency_ms")
+            for key in ("response_model", "provider"):
+                if isinstance(generation.get(key), str):
+                    metrics[key] = generation[key]
             usage = generation.get("usage")
             if isinstance(usage, dict):
                 metrics["usage"] = {

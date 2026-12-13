@@ -88,11 +88,57 @@ def run(client, questions, clients, snapshot_id):
     }
 
 
+def attach_costs(report, server_log):
+    """Join local request IDs only. Missing or ambiguous charges stay unknown."""
+    samples = [report["warmup"], *(s for run in report["runs"] for s in run["samples"])]
+    ids = Counter(s.get("request_id") for s in samples)
+    records = {}
+    with server_log.open(encoding="utf-8", errors="replace") as stream:
+        for line in stream:
+            _, marker, raw = line.partition("rag_result ")
+            if not marker:
+                continue
+            try:
+                row = json.loads(raw)
+            except ValueError:
+                continue
+            key = row.get("request_id") if isinstance(row, dict) else None
+            if isinstance(key, str) and key and ids[key] == 1:
+                records[key] = row if key not in records else None
+
+    for sample in samples:
+        for field in ("response_model", "provider", "usage"):
+            sample.pop(field, None)
+        attempted = sample.get("generation_attempted")
+        sample["cost_usd"] = 0 if attempted is False else None
+        row = records.get(sample.get("request_id"))
+        if not row or attempted is not True:
+            continue
+        for name in ("response_model", "provider"):
+            if isinstance(row.get(name), str):
+                sample[name] = row[name]
+        usage = row.get("usage")
+        if isinstance(usage, dict):
+            sample["usage"] = {
+                k: v
+                for k, v in usage.items()
+                if k in {"prompt_tokens", "completion_tokens", "total_tokens", "cost"}
+                and type(v) in (float, int)
+                and math.isfinite(v)
+                and v >= 0
+            }
+            sample["cost_usd"] = sample["usage"].get("cost")
+    for run in report["runs"]:
+        costs = [s["cost_usd"] for s in run["samples"]]
+        run["cost_usd"] = None if None in costs else math.fsum(costs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("questions", type=Path, help="JSONL of /ask requests with explicit as_of")
     parser.add_argument("--url", default="http://127.0.0.1:8000")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--server-log", type=Path, help="Local rag_result log for API charges")
     parser.add_argument("--clients", type=int, nargs="+", default=[1])
     parser.add_argument("--timeout", type=float, default=45)
     args = parser.parse_args()
@@ -107,6 +153,8 @@ def main():
         parser.error("--timeout must be positive and finite.")
     if args.output.exists() or not args.output.parent.is_dir():
         parser.error("Choose a new --output path in an existing directory.")
+    if args.server_log and not args.server_log.is_file():
+        parser.error("--server-log must point to an existing file.")
 
     questions = [q.model_dump(mode="json", by_alias=True, exclude_none=True) for q in requests]
     with httpx.Client(base_url=args.url, timeout=args.timeout, trust_env=False) as client:
@@ -128,6 +176,8 @@ def main():
         for clients in args.clients:
             result = run(client, questions, clients, report["snapshot_id"])
             report["runs"].append(result)
+            if args.server_log:
+                attach_costs(report, args.server_log)
             args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
             print({k: v for k, v in result.items() if k != "samples"}, flush=True)
             if not result["valid"]:

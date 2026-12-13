@@ -13,8 +13,11 @@ RAG-ассистент по экономическим и торговым но�
 и без него. Рабочая конфигурация — Hybrid BGE-M3 и Qwen3.8 без реранкера.
 [Результаты и разбор ошибок](reports/validation-dates-v2.md),
 [системный дизайн](docs/ml_system_design_doc.md#32-что-считаем-успешным-пилотом).
-Оценки подготовлены по источникам с помощью LLM-ассистентов; закрытый test ещё
-не запускался. Эксперимент с реранкером включается через `NEWS_RAG_RERANKER=bge-m3`.
+В [закрытом прогоне](reports/pilot-evaluation.json) по оценкам двух AI-рецензентов
+прошли 29/50 ответов, подтверждены 53/58 утверждений. Пороги качества пока
+не достигнуты. [Замеры HTTP API](docs/ml_system_design_doc.md#48-нагрузочное-тестирование)
+на одном клиенте без фоновой сборки дали p95 10,30 с при цели 20 с.
+Для эксперимента с реранкером задайте `NEWS_RAG_RERANKER=bge-m3`.
 
 ```text
 Снимки JSONL → индекс версий → отбор по времени → поиск → опциональный реранкер
@@ -252,7 +255,8 @@ python research/experiments/analysis/build_vectors_mps.py "$NEWS_RAG_INDEX" bge-
 
 3. В новой сессии снова задайте `NEWS_RAG_INDEX` или укажите его в локальном
 `.env`. Для генерации через OpenRouter задайте там же `OPENROUTER_API_KEY`
-(пример в `.env.example`). Запросы к провайдеру оплачиваются отдельно.
+(пример в `.env.example`). Ограничьте доступ командой `chmod 600 .env`.
+Запросы к провайдеру оплачиваются отдельно.
 Для проверки поиска без ключа используйте
 `news-rag-ask "Экспорт зерна" --search-only --as-of 2026-11-09T01:00:00+03:00`.
 
@@ -329,7 +333,7 @@ Uvicorn и обслуживает запросы через `POST /ask`. Оба 
 
 ### Локальная генерация без ключей
 
-Для повторения нагрузочного теста используйте тот же индекс и API с локальным
+Для автономного нагрузочного теста используйте тот же индекс и API с локальным
 [llama.cpp b13171](https://github.com/ggml-org/llama.cpp/releases/tag/b13171).
 Из [Qwen2.5-3B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/tree/7dabda4d13d513e3e842b20f0d435c732f172cbe)
 скачайте `qwen2.5-3b-instruct-q4_k_m.gguf` в `data/models/`.
@@ -429,11 +433,12 @@ news-rag-index embed --index data/index/news-next.sqlite3
 python -m scripts.refresh_telegram --channels \
   prime1 selfinvestor interfaxonline thebell_io bitkogan ecotopor \
   t_jrnl banksta ostorozhno_novosti meduzalive faridaily24 fontankaspb \
-  --reuse-index data/index/hw3-dates-v2/news.sqlite3
+  --reuse-index data/index/hw3-dates-v2/news.sqlite3 --batch-size 16
 ```
 
 При первом обновлении берём векторы из указанного архива, в дальнейшем —
-из `data/index/current`. После успешной сборки запустите API с
+из `data/index/current`. При обновлении на M4 Pro использовали `--device mps`
+и `--batch-size 16`. После успешной сборки запустите API с
 `NEWS_RAG_INDEX=data/index/current/news.sqlite3`. Смена ссылки подхватывается
 на следующем запросе. Архив для экспериментов остаётся неизменным.
 
@@ -443,7 +448,9 @@ python -m scripts.refresh_telegram --channels \
 - Пары JSONL и `.sources.json` в `data/raw/telegram/updates/` составляют историю.
   Сохраняйте их при смене версий. Для повторной сборки без Telegram используйте
   `--from-export data/raw/telegram/updates/<имя>.jsonl` вместо `--channels ...`.
-  Нужны отметки всех каналов исходного набора.
+  Нужны отметки всех каналов исходного набора. После сбоя на этапе построения
+  векторов повторите команду с этим флагом и тем же `--reuse-index`.
+  Повторно выгружать посты не требуется.
 - Заново собираются SQLite и FTS5. Для неизменных фрагментов той же версии
   копируются строки матрицы эмбеддингов. После проверок активируется каталог
   из `data/index/releases/`. Ошибка до переключения оставляет прежний индекс.
@@ -455,7 +462,7 @@ python -m scripts.refresh_telegram --channels \
   время на сборку и повторы до порога 24 ч.
 
 ```cron
-0 3,15 * * * cd /path/to/news-rag && .venv/bin/python -m scripts.refresh_telegram --channels prime1 selfinvestor interfaxonline thebell_io bitkogan ecotopor t_jrnl banksta ostorozhno_novosti meduzalive faridaily24 fontankaspb --reuse-index data/index/hw3-dates-v2/news.sqlite3 >> logs/refresh.log 2>&1
+0 3,15 * * * cd /path/to/news-rag && .venv/bin/python -m scripts.refresh_telegram --channels prime1 selfinvestor interfaxonline thebell_io bitkogan ecotopor t_jrnl banksta ostorozhno_novosti meduzalive faridaily24 fontankaspb --reuse-index data/index/hw3-dates-v2/news.sqlite3 --batch-size 16 >> logs/refresh.log 2>&1
 ```
 
 Trade обновляется отдельным импортом. Старые правки вне окна и удаления
@@ -465,27 +472,47 @@ Trade обновляется отдельным импортом. Старые �
 
 ### Нагрузочная проверка
 
-Запустите [локальный профиль](#локальная-генерация-без-ключей) на фиксированном архиве. В отдельном терминале
-из корня проекта выполните команду в активированном окружении. Для запущенного
-варианта через OpenRouter это до 81 платного вызова без автоматических повторов.
+Основной профиль использует Qwen3.8-27B через OpenRouter. В чистом терминале
+из корня проекта с активированным окружением и заполненным `.env` запустите
+один процесс. Для сопоставления стоимости направьте его журнал в отдельный файл.
 
 ```bash
+umask 077
 mkdir -p logs
-python -m scripts.benchmark_api reports/load-questions.jsonl \
-  --clients 1 2 4 1 --output logs/load-api.json
+export NEWS_RAG_INDEX=data/index/hw3-dates-v2/news.sqlite3
+export NEWS_RAG_RETRIEVAL=hybrid NEWS_RAG_EMBEDDER=bge-m3 NEWS_RAG_RERANKER=off
+export NEWS_RAG_MODEL=qwen/qwen3.8-27b NEWS_RAG_PROVIDER=deepinfra/fp8
+export NEWS_RAG_BASE_URL=https://openrouter.ai/api/v1 NEWS_RAG_TIMEOUT=30
+python -m uvicorn news_rag.api:app --host 127.0.0.1 --port 8000 2>>logs/api.log
 ```
 
-Выберите новый путь для каждого отчёта. Первый запрос для прогрева исключён
-из статистики. Последняя серия повторяет первую для контроля изменения
-условий на стенде. Для проверки масштабирования остановите только
-`llama-server`, замените `-np 1 -c 16384` на `-np 2 -c 32768` и проверьте
-его `/health`. С тем же процессом API повторите команду нагрузки с
-`--clients 4 --output logs/load-api-2-slots.json`. Контекст на слот сохраняется.
+После успешного `GET /health` из второго терминала выполните команду ниже.
+Это до 81 **платного** вызова. Согласуйте бюджет до запуска.
 
-Клиент проверяет `snapshot_id` и заголовки `X-Request-ID`,
-`X-Generation-Attempted`. Попытка обращения к модели не гарантирует успешный
-ответ или списание. Статус, длительность и использование модели можно сопоставить
-по ID с записями `rag_result` в stderr. [Методика и результаты](docs/ml_system_design_doc.md#48-нагрузочное-тестирование).
+```bash
+python -m scripts.benchmark_api reports/load-questions.jsonl \
+  --clients 1 2 4 1 --server-log logs/api.log --output logs/load-openrouter.json
+```
+
+Выберите новый путь для отчёта. Первый запрос прогревает весь путь и учитывается
+отдельно. Последняя серия повторяет первую. Автоматических повторов при ошибке нет.
+Клиент проверяет `snapshot_id`, `X-Request-ID` и `X-Generation-Attempted`.
+Опция `--server-log` сопоставляет по ID ответы с записями `rag_result` и сохраняет
+модель, провайдера, токены и стоимость в долларах из `usage.cost`. При неполных
+данных сумма серии остаётся `null`. Локальные отказы до генерации стоят $0.
+
+Во время серии снимайте `ps -p <PID_Uvicorn> -o rss=,time=` каждые 0,5 с.
+RSS указан в КиБ. Разделите разность процессорного времени на длительность
+между крайними замерами серии. Для проверки конкуренции за ресурсы повторите
+тест во время [обновления](#ежедневное-обновление) в другом терминале.
+Не меняйте путь API с архива на `current` до завершения серий.
+Фазы обновления могут по-разному наложиться на запросы.
+
+Для [автономной проверки](#локальная-генерация-без-ключей) используйте те же
+вопросы без `--server-log`. Чтобы проверить два слота, перезапустите только
+`llama-server` с `-np 2 -c 32768` вместо `-np 1 -c 16384`. Проверьте его
+`/health` и повторите тест с `--clients 4 --output logs/load-api-2-slots.json`.
+[Методика и результаты](docs/ml_system_design_doc.md#48-нагрузочное-тестирование).
 
 ### Исследования
 
@@ -504,9 +531,11 @@ python -m scripts.benchmark_api reports/load-questions.jsonl \
 - [x] Сравнить BM25/Hybrid и два реранкера с вариантом без реранжирования на фиксированном dev.
 - [x] Измерить качество ответов, задержки и API-стоимость baseline/MVP на dev.
 - [x] Сравнить BGE-M3 с E5-small/base при одинаковом протоколе поиска.
-- [ ] Проверить качество на закрытом тесте с независимой оценкой ответов.
+- [x] Выполнить один закрытый прогон с двумя слепыми AI-оценками каждого ответа.
+- [ ] Подтвердить оценку человеком и проверить улучшения на новом наборе.
 - [x] Подготовить команду ежедневной выгрузки и атомарного переключения снимка.
-- [ ] Включить расписание в целевой среде.
+- [x] Проверить [обновление 12 каналов](reports/telegram-refresh.json) и откат.
+- [ ] Включить постоянное расписание в целевой среде.
 
 ## Разработка
 

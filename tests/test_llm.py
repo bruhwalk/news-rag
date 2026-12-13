@@ -151,8 +151,23 @@ class LLMClientTests(unittest.TestCase):
             load.assert_called_once_with(
                 dotenv_path=Path(".env"), override=False, interpolate=False
             )
-        with patch.dict(os.environ, {"NEWS_RAG_PROVIDER": ""}), self.assertRaises(LLMError):
-            ChatClient().complete("test", {}, 1)
+        with patch.dict(os.environ, {"NEWS_RAG_PROVIDER": " "}):
+            self.assertFalse(ChatClient().ready)
+            with self.assertRaises(LLMError):
+                ChatClient().complete("test", {}, 1)
+
+    def test_incomplete_settings_fail_before_generation(self):
+        for model, base in (
+            (" ", "https://openrouter.ai/api/v1"),
+            (DEFAULT_MODEL, "https://openrouter.ai:99999/api/v1"),
+            (DEFAULT_MODEL, "https://[broken/v1"),
+        ):
+            with self.subTest(base=base), patch.dict(os.environ, {"NEWS_RAG_BASE_URL": base}):
+                client = ChatClient(model, transport=httpx.MockTransport(lambda _: self.fail()))
+                self.assertFalse(client.ready)
+                with self.assertRaises(LLMError) as error:
+                    client.complete("test", {}, 1)
+                self.assertEqual(error.exception.status_code, 503)
 
     def test_openrouter_key_is_not_sent_to_a_different_api(self):
         def unexpected(request):

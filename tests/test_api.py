@@ -58,6 +58,15 @@ class APITests(unittest.TestCase):
             {"question": " "},
             {"question": "Новости", "as_of": "2026-01-01T10:00:00"},
             {"question": "Новости", "as_of": "2099-01-01T10:00:00Z"},
+            {"question": "Новости", "as_of": "0001-01-01T00:00:00+01:00"},
+            {
+                "question": "Новости",
+                "period": {
+                    "kind": "publication",
+                    "from": "2026-01-01T00:00:00Z",
+                    "to": "9999-12-31T23:59:59-01:00",
+                },
+            },
             {
                 "question": "Новости",
                 "period": {

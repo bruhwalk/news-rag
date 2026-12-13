@@ -344,7 +344,14 @@ class RetrievalTests(unittest.TestCase):
         write_jsonl(web, [trade(1, "Первый")])
         write_jsonl(tg, [telegram(1, "Первый", "prime1")])
         build_index(old, tg, web)
-        write_jsonl(tg, [telegram(1, "Первый", "prime1"), telegram(2, "Второй", "prime1")])
+        write_jsonl(
+            tg,
+            [
+                telegram(1, "Первый", "prime1"),
+                telegram(2, "Второй", "prime1"),
+                telegram(3, "Три", "prime1"),
+            ],
+        )
         build_index(new, tg, web)
         with (
             patch("news_rag.retrieval.load_encoder") as load,
@@ -354,13 +361,19 @@ class RetrievalTests(unittest.TestCase):
             model.max_seq_length = 128
             model.get_embedding_dimension.return_value = 2
             model.tokenizer.side_effect = lambda texts, **kwargs: {"length": [2] * len(texts)}
-            model.encode.side_effect = [np.eye(2), np.array([[-2, 0]])]
+            model.encode.side_effect = [np.eye(2), np.array([[0, -2], [-2, 0]])]
+            model.device = "cpu"
             build_vectors(old, "bge-m3", 2, "cpu")
-            meta = build_vectors(new, "bge-m3", 2, "cpu", previous=old)
-            self.assertEqual(model.encode.call_args.args[0], ["Второй"])
+            self.assertEqual(model.encode.call_args.kwargs["processing_kwargs"], {})
+            model.device = "mps:0"
+            meta = build_vectors(new, "bge-m3", 2, "mps", previous=old)
+            self.assertEqual(model.encode.call_args.args[0], ["Три", "Второй"])
+            self.assertEqual(
+                model.encode.call_args.kwargs["processing_kwargs"]["text"]["pad_to_multiple_of"], 32
+            )
             self.assertEqual(meta["reused"], 2)
         matrix = np.load(vector_path(new, "bge-m3") / "vectors.npy")
-        np.testing.assert_array_equal(matrix, [[1, 0], [-1, 0], [0, 1]])
+        np.testing.assert_array_equal(matrix, [[1, 0], [-1, 0], [0, -1], [0, 1]])
 
 
 if __name__ == "__main__":

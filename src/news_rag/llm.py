@@ -45,13 +45,13 @@ def load_settings() -> None:
 
 def completion_url() -> str:
     base = os.getenv("NEWS_RAG_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
-    parts = urlsplit(base)
-    if parts.hostname == "127.0.0.1" and parts.scheme == "http":
-        try:
-            if parts.port and base == f"http://127.0.0.1:{parts.port}/v1":
-                return base + "/chat/completions"
-        except ValueError:
-            pass
+    try:
+        parts = urlsplit(base)
+        port = parts.port
+    except ValueError:
+        raise LLMError(503, "Некорректный NEWS_RAG_BASE_URL.") from None
+    if port and base == f"http://127.0.0.1:{port}/v1":
+        return base + "/chat/completions"
     if (
         parts.scheme != "https"
         or not parts.hostname
@@ -78,20 +78,29 @@ class ChatClient:
         self.model = model
         self._transport = transport
 
+    def _settings(self):
+        url = completion_url()
+        token = api_key(url)
+        provider = os.getenv("NEWS_RAG_PROVIDER", "deepinfra/fp8").strip()
+        if not self.model.strip():
+            raise LLMError(503, "Задайте NEWS_RAG_MODEL.")
+        if not url.startswith("http:") and not token:
+            raise LLMError(503, "Задайте OPENROUTER_API_KEY или NEWS_RAG_API_KEY.")
+        if urlsplit(url).hostname == "openrouter.ai" and not provider:
+            raise LLMError(503, "Задайте NEWS_RAG_PROVIDER для фиксации endpoint OpenRouter.")
+        return url, token, provider
+
     @property
     def ready(self) -> bool:
         try:
-            url = completion_url()
-            return url.startswith("http:") or bool(api_key(url))
+            self._settings()
         except LLMError:
             return False
+        return True
 
     def complete(self, system: str, payload: dict, timeout: float) -> tuple[str, dict]:
-        url = completion_url()
-        token = api_key(url)
+        url, token, provider = self._settings()
         local = url.startswith("http:")
-        if not local and not token:
-            raise LLMError(503, "Задайте OPENROUTER_API_KEY или NEWS_RAG_API_KEY.")
         if not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("Таймаут LLM должен быть конечным положительным числом.")
         request = {
@@ -103,7 +112,6 @@ class ChatClient:
             "max_tokens": MAX_OUTPUT_TOKENS,
             "temperature": 0,
         }
-        provider = os.getenv("NEWS_RAG_PROVIDER", "deepinfra/fp8").strip()
         if local:
             # llama.cpp constrains decoding to IDs actually present in this request.
             schema = Draft.model_json_schema()
@@ -117,8 +125,6 @@ class ChatClient:
             }
             provider = "llama.cpp"
         elif urlsplit(url).hostname == "openrouter.ai":
-            if not provider:
-                raise LLMError(503, "Задайте NEWS_RAG_PROVIDER для фиксации endpoint OpenRouter.")
             request["reasoning"] = {"enabled": False}
             request["provider"] = {"allow_fallbacks": False, "only": [provider]}
 

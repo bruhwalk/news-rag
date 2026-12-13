@@ -819,7 +819,8 @@ def build_vectors(index, embedder, batch_size, device, *, previous=None):
         )
 
         def pending(target):
-            for row in db.execute("SELECT * FROM chunks ORDER BY chunk_id"):
+            # Group similar lengths to avoid padding a whole batch to one long article.
+            for row in db.execute("SELECT * FROM chunks ORDER BY length(text), chunk_id"):
                 offset = offsets.get(chunk_key(row)) if offsets else None
                 if offset is None:
                     yield row
@@ -830,6 +831,10 @@ def build_vectors(index, embedder, batch_size, device, *, previous=None):
         if embedder.startswith("e5-"):
             limit = min(limit, info.get("e5_max_tokens", limit))
         written = 0
+        # Reuse a bounded set of MPS graph shapes when indexing variable-length texts.
+        padding = (
+            {"text": {"pad_to_multiple_of": 32}} if str(model.device).startswith("mps") else {}
+        )
         for batch in batched(pending(vectors), batch_size):
             texts = [spec["passage_prefix"] + row["text"] for row in batch]
             lengths = model.tokenizer(texts, truncation=False, return_length=True, verbose=False)[
@@ -850,6 +855,7 @@ def build_vectors(index, embedder, batch_size, device, *, previous=None):
                 batch_size=batch_size,
                 normalize_embeddings=False,
                 show_progress_bar=False,
+                processing_kwargs=padding,
             ).astype(np.float32, copy=False)
             if values.shape != (len(batch), dimension):
                 raise ValueError("Энкодер вернул неожиданную форму матрицы.")
