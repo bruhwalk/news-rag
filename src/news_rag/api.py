@@ -1,10 +1,11 @@
 """HTTP interface for the local news RAG."""
 
 import logging
-from contextlib import asynccontextmanager
+from contextlib import ExitStack, asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Response
 
+from .llm import ChatClient
 from .rag import LOGGER, RAG, Ask, AskRequest, RAGError
 
 
@@ -16,8 +17,14 @@ def create_app(rag: RAG | None = None) -> FastAPI:
             LOGGER.addHandler(logging.StreamHandler())
             LOGGER.setLevel(logging.INFO)
         app.state.rag = rag if rag is not None else RAG.from_env()
-        app.state.rag.warmup()
-        yield
+        with ExitStack() as stack:
+            if isinstance(app.state.rag, RAG):
+                stack.enter_context(app.state.rag.serving_index())
+            app.state.rag.warmup()
+            generator = getattr(app.state.rag, "generator", None)
+            if isinstance(generator, ChatClient):
+                stack.enter_context(generator.openrouter_pool())
+            yield
 
     app = FastAPI(title="News RAG", lifespan=lifespan)
 

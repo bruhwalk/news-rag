@@ -164,6 +164,35 @@ class RetrievalTests(unittest.TestCase):
                             len(tokenizer.encode(E5_PASSAGE_PREFIX + piece).ids), E5_MAX_TOKENS
                         )
 
+    def test_ambiguous_source_across_corpora_is_rejected(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        tg, web, index = (folder / name for name in ("tg", "web", "index"))
+        write_jsonl(tg, [telegram(1, "Экспорт вырос", "prime1")])
+        write_jsonl(web, [dict(trade(1, "Запасы снизились"), source="tg:2")])
+        build_index(index, tg, web)
+        with (
+            closing(open_index(index)) as db,
+            self.assertRaisesRegex(sqlite3.IntegrityError, "разных корпусах"),
+        ):
+            coverage(db, None)
+
+    def test_dense_returns_early_when_only_service_text_matches_source(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        tg, web, index = (folder / name for name in ("tg", "web", "index"))
+        write_jsonl(
+            tg,
+            [
+                telegram(1, "Подписывайтесь на ПРАЙМ в Макс", "prime1"),
+                telegram(2, "Экспорт вырос", "interfaxonline"),
+            ],
+        )
+        write_jsonl(web, [])
+        build_index(index, tg, web)
+        with closing(open_index(index)) as db:
+            self.assertEqual(
+                search(db, "Экспорт", mode="hybrid", index=index, sources=["tg:2"]), []
+            )
+
     def test_partial_telegram_update_cannot_advance_freshness_without_its_report(self):
         folder = Path(self.enterContext(TemporaryDirectory()))
         tg, web, delta, index = (folder / name for name in ("tg", "web", "delta.jsonl", "index"))
@@ -194,9 +223,17 @@ class RetrievalTests(unittest.TestCase):
             initial_doc, metadata=dict(initial_doc["metadata"], observed_at=repeated_at)
         )
         revised = dict(repeated, text="Пошлина составила 15%.")
-        revised["metadata"] = dict(repeated["metadata"], observed_at=edited_at)
+        revised["metadata"] = dict(
+            repeated["metadata"], observed_at=edited_at, edited_at=repeated_at
+        )
         removed = dict(
-            revised, metadata=dict(revised["metadata"], observed_at=deleted_at, deleted=True)
+            revised,
+            metadata=dict(
+                revised["metadata"],
+                observed_at=deleted_at,
+                edited_at="2026-11-11T00:00:00Z",
+                deleted=True,
+            ),
         )
         write_jsonl(initial, [initial_doc])
         write_jsonl(updates, [removed, revised, repeated])
@@ -224,11 +261,83 @@ class RetrievalTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 search(db, "пошлина", as_of=OBSERVED)
 
+        deleted = workdir / "deleted.db"
+        build_index(deleted, initial, trade_file, as_of=deleted_at, telegram_updates=(updates,))
+        with closing(open_index(deleted)) as db:
+            self.assertEqual(search(db, "пошлина"), [])
+
+    def test_first_edit_is_inclusive_even_for_old_v2_indexes(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        tg, web, index, frozen = (folder / name for name in ("tg", "web", "index", "frozen"))
+        edited = "2026-07-07T16:18:11Z"
+        before = "2026-07-07T19:18:10.999999+03:00"
+        post = telegram(106955, "Медведица Хаарчаана", "fontankaspb")
+        post["published_at"] = "2026-07-07T14:11:04Z"
+        post["metadata"]["edited_at"] = edited
+        write_jsonl(tg, [post])
+        write_jsonl(web, [])
+        info = build_index(index, tg, web)
+        self.assertEqual(info["edited_at_guard"], 1)
+        with closing(open_index(index)) as db:
+            available = db.execute("SELECT available_at FROM documents").fetchone()[0]
+            self.assertEqual(available, "2026-07-07T16:18:11.000000+00:00")
+        self.assertEqual(build_index(frozen, tg, web, as_of=before)["chunks"], 0)
+
+        # Original v2 snapshots stored publication even when later edits were known.
+        with closing(sqlite3.connect(index)) as db, db:
+            del info["edited_at_guard"]
+            db.execute("UPDATE snapshot SET metadata = ?", (json.dumps(info),))
+            db.execute("UPDATE documents SET available_at = published_at")
+        with closing(open_index(index)) as db:
+            for mode in ("bm25", "dense", "hybrid"):
+                self.assertEqual(search(db, "Хаарчаана", mode=mode, index=index, as_of=before), [])
+            self.assertIsNone(coverage(db, before)["telegram"]["published_at"])
+            hit = search(db, "Хаарчаана", as_of=edited)[0]
+            self.assertEqual(hit["id"], post["id"])
+            self.assertEqual(hit["published_at"], "2026-07-07T14:11:04+00:00")
+        with closing(sqlite3.connect(index)) as db, db:
+            info["build_as_of"] = "2026-07-07T15:00:00.000000+00:00"
+            db.execute("UPDATE snapshot SET metadata = ?", (json.dumps(info),))
+        with closing(open_index(index)) as db:
+            self.assertEqual(search(db, "Хаарчаана"), [])
+            self.assertEqual(search(db, "Хаарчаана", as_of=OBSERVED), [])
+
+    def test_frozen_coverage_never_uses_observations_after_build(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        tg, web, index = (folder / name for name in ("tg", "web", "index"))
+        write_jsonl(tg, [telegram(1, "Экспорт вырос", "prime1")])
+        write_jsonl(web, [])
+        build_index(index, tg, web, as_of=PUBLISHED)
+        with closing(open_index(index)) as db:
+            for cutoff in (None, OBSERVED):
+                marks = coverage(db, cutoff)["telegram"]
+                self.assertIsNone(marks["observed_at"])
+                self.assertIsNotNone(marks["published_at"])
+
+    def test_old_frozen_index_cannot_prove_deletions_were_preserved(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        index = folder / "index"
+        index.write_bytes(self.index.read_bytes())
+        with closing(sqlite3.connect(index)) as db, db:
+            db.row_factory = sqlite3.Row
+            info = snapshot(db)
+            del info["edited_at_guard"]
+            corpus = info["corpora"]["telegram"]
+            for updates, skipped in ((["delta"], 0), ([], 1)):
+                corpus["updates"] = updates
+                corpus["counts"]["after_cutoff_or_unknown"] = skipped
+                info["build_as_of"] = None
+                db.execute("UPDATE snapshot SET metadata=?", (json.dumps(info),))
+                self.assertTrue(search(db, "Экспорт", as_of=OBSERVED))
+                info["build_as_of"] = "2026-11-08T11:00:00.000000+00:00"
+                db.execute("UPDATE snapshot SET metadata=?", (json.dumps(info),))
+                with self.assertRaisesRegex(ValueError, "Пересоберите"):
+                    search(db, "Экспорт")
+
     def test_first_archive_uses_publication_and_latest_trade_calendar_day(self):
         folder = Path(self.enterContext(TemporaryDirectory()))
         tg, web, index = (folder / name for name in ("tg", "web", "index"))
         post = telegram(1, "Пошлина для Telegram.", "interfaxonline")
-        post["metadata"]["edited_at"] = OBSERVED
         dated = trade(1, "Пошлина с календарной меткой.")
         dated["metadata"]["records"] = [{"dates": "2026-09-17"}]
         conflict = trade(2, "Пошлина с расхождением меток.")

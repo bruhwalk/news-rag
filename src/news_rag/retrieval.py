@@ -18,6 +18,9 @@ INDEX = Path("data/index/news-mvp.sqlite3")
 TELEGRAM = Path("data/processed/telegram/news.jsonl")
 TRADE = Path("data/processed/trade_news/news.jsonl")
 WEB_CHUNK_CHARS = 1400
+DENSE_BLOCK = 512
+# Keep unlinked versions in history, but never let them occupy evidence slots.
+CITABLE_URL = "(d.url GLOB 'https://[^ /?#]*' OR d.url GLOB 'http://[^ /?#]*')"
 E5_MAX_TOKENS = 512
 E5_PASSAGE_PREFIX = "passage: "
 
@@ -209,6 +212,8 @@ def stage_documents(db, corpus, path, reported=False):
             available = max(filter(None, (observed, published, edited))) if observed else None
             if deleted and not observed:
                 raise ValueError(f"У отметки об удалении нет observed_at: {doc['id']}")
+            if deleted:
+                available = observed
             state = "deleted" if deleted else hashlib.sha256(text.encode()).hexdigest()
             excluded = None
             if not text.strip():
@@ -271,8 +276,8 @@ def index_corpus(db, corpus, files, cutoff, tokenizers=(), reports=()):
     counts = Counter()
     for item in inputs:
         counts.update(item["counts"])
-    # The first archived text is assumed unchanged since publication.
-    # Later observed revisions and deletions keep their own availability.
+    # Only the initial archived text can predate our first observation.
+    # Its last recorded edit still sets a lower bound on availability.
     db.execute("""
         WITH first_versions AS (
             SELECT rowid, ROW_NUMBER() OVER (
@@ -280,7 +285,8 @@ def index_corpus(db, corpus, files, cutoff, tokenizers=(), reports=()):
             ) AS position
             FROM incoming
         )
-        UPDATE incoming SET available_at = published_at
+        UPDATE incoming SET available_at =
+            CASE WHEN edited_at > published_at THEN edited_at ELSE published_at END
         WHERE searchable = 1 AND published_at IS NOT NULL
           AND rowid IN (SELECT rowid FROM first_versions WHERE position = 1)
     """)
@@ -474,6 +480,7 @@ def build_index(
                 "format": 2,
                 "build_as_of": cutoff,
                 "availability_policy": AVAILABILITY_POLICY,
+                "edited_at_guard": 1,
                 "source_freshness": 1,
                 "source_reports": source_reports,
                 "web_chunk_chars": WEB_CHUNK_CHARS,
@@ -487,16 +494,32 @@ def build_index(
     return info
 
 
-def open_index(index):
-    db = sqlite3.connect(index.resolve().as_uri() + "?mode=ro", uri=True)
+def open_index(index, *, shared=False):
+    db = sqlite3.connect(
+        index.resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=not shared
+    )
     db.row_factory = sqlite3.Row
-    # Keep temporary GROUP BY and sorting tables off disk for read-only queries.
+    # The index is immutable for the lifetime of a request.
     db.execute("PRAGMA temp_store=MEMORY")
+    db.execute("PRAGMA mmap_size=1073741824")
     return db
 
 
 def snapshot(db):
     return json.loads(db.execute("SELECT metadata FROM snapshot").fetchone()[0])
+
+
+def needs_frozen_rebuild(info):
+    if not info.get("build_as_of") or info.get("edited_at_guard") == 1:
+        return False
+    # Old builds could discard a deletion observed by the cutoff if it inherited
+    # a later edit. Missing versions cannot be recovered by a read-time filter.
+    return not info.get("corpora") or any(
+        item.get("updates") != []
+        or "counts" not in item
+        or item["counts"].get("after_cutoff_or_unknown")
+        for item in info["corpora"].values()
+    )
 
 
 def time_filter(
@@ -512,16 +535,28 @@ def time_filter(
         raise ValueError(
             "Пересоберите индекс с временной политикой first-version-by-publication-v2."
         )
+    if needs_frozen_rebuild(info):
+        raise ValueError("Пересоберите замороженный индекс для учёта удалений.")
     conditions = []
     params = []
     build_cutoff = info["build_as_of"]
     if build_cutoff and cutoff and cutoff < build_cutoff:
         raise ValueError("Срез построен на более позднюю дату. Соберите индекс на нужный as_of.")
+    # Older frozen v2 snapshots could retain a first text edited after the freeze.
+    cutoff = build_cutoff or cutoff
     conditions.append("d.searchable = 1 AND d.available_at IS NOT NULL")
+    newer = ""
     if cutoff:
-        conditions.append("d.available_at <= ?")
-        params.append(cutoff)
-    newer = "AND newer.available_at <= ?" if cutoff else ""
+        conditions.append("d.available_at <= ? AND (d.edited_at IS NULL OR d.edited_at <= ?)")
+        # A future edit must neither appear itself nor hide the preceding text.
+        # Deletion takes effect at observation regardless of inherited edit metadata.
+        newer = """
+            AND newer.observed_at <= ?
+            AND (newer.deleted = 1 OR (
+                newer.available_at <= ? AND (newer.edited_at IS NULL OR newer.edited_at <= ?)
+            ))
+        """
+        params.extend([cutoff] * 5)
     conditions.append(f"""
         NOT EXISTS (
             SELECT 1 FROM documents newer
@@ -530,8 +565,6 @@ def time_filter(
               {newer}
         )
     """)
-    if cutoff:
-        params.append(cutoff)
 
     for value, clause in (
         (corpus, "d.corpus = ?"),
@@ -550,37 +583,19 @@ def time_filter(
     return " AND ".join(conditions) or "1", params
 
 
+def corpus_coverage(corpora, sources):
+    """Reuse the source watermarks already computed for this cutoff."""
+    result = {name: {"observed_at": None, "published_at": None} for name in corpora}
+    for source in sources.values():
+        marks = result[source["corpus"]]
+        for field in marks:
+            if source[field] and source[field] > (marks[field] or ""):
+                marks[field] = source[field]
+    return result
+
+
 def coverage(db, as_of):
-    info = snapshot(db)
-    predicate, params = time_filter(info, as_of, None, None, None)
-    published = dict(
-        db.execute(
-            f"""
-        SELECT d.corpus, MAX(d.published_at) FROM documents d
-        WHERE {predicate} GROUP BY d.corpus
-    """,
-            params,
-        )
-    )
-    cutoff = utc_timestamp(as_of)
-    if info["format"] == 2:
-        observed = dict(
-            db.execute(
-                """
-            SELECT corpus, MAX(observed_at) FROM observations
-            WHERE ? IS NULL OR observed_at <= ? GROUP BY corpus
-        """,
-                (cutoff, cutoff),
-            )
-        )
-    else:
-        observed = dict(
-            db.execute("SELECT corpus, MAX(observed_at) FROM documents GROUP BY corpus")
-        )
-    return {
-        corpus: {"observed_at": observed.get(corpus), "published_at": published.get(corpus)}
-        for corpus in info["corpora"]
-    }
+    return corpus_coverage(snapshot(db)["corpora"], source_coverage(db, as_of))
 
 
 def joins(info):
@@ -593,7 +608,7 @@ def source_coverage(db, as_of):
     info = snapshot(db)
     if info.get("source_freshness") != 1:
         raise ValueError("Пересоберите индекс с поддержкой свежести по источникам.")
-    cutoff = utc_timestamp(as_of)
+    cutoff = info["build_as_of"] or utc_timestamp(as_of)
     predicate, params = time_filter(info, as_of, None, None, None)
     published = dict(
         db.execute(
@@ -607,26 +622,24 @@ def source_coverage(db, as_of):
         SELECT source, corpus, MAX(CASE WHEN ? IS NULL OR observed_at <= ?
                                       THEN observed_at END) AS observed_at
         FROM observations GROUP BY source, corpus
+        UNION ALL
+        SELECT DISTINCT source, corpus, NULL FROM documents
         """,
         (cutoff, cutoff),
     )
-    result = {
-        row["source"]: {
-            "corpus": row["corpus"],
-            "observed_at": row["observed_at"],
-            "published_at": published.get(row["source"]),
-        }
-        for row in rows
-    }
-    for row in db.execute("SELECT DISTINCT source, corpus FROM documents"):
-        result.setdefault(
-            row["source"],
-            {
-                "corpus": row["corpus"],
-                "observed_at": None,
-                "published_at": published.get(row["source"]),
-            },
+    result = {}
+    for row in rows:
+        key = row["source"]
+        marks = result.setdefault(
+            key,
+            {"corpus": row["corpus"], "observed_at": None, "published_at": published.get(key)},
         )
+        if marks["corpus"] != row["corpus"]:
+            raise sqlite3.IntegrityError(
+                "Один идентификатор источника встречается в разных корпусах."
+            )
+        if row["observed_at"] is not None:
+            marks["observed_at"] = row["observed_at"]
     return result
 
 
@@ -661,7 +674,7 @@ def eligible_hits(
             SELECT c.chunk_id, d.id, {version}, c.start, c.end, c.text,
                    d.corpus, d.url, d.source, d.published_at, d.observed_at, d.edited_at
             FROM {joins(info)}
-            WHERE c.chunk_id IN ({slots}) AND {predicate}
+            WHERE c.chunk_id IN ({slots}) AND {predicate} AND {CITABLE_URL}
         """,
             (*ids, *params),
         )
@@ -942,9 +955,22 @@ def dense(index, info, question, top, eligible, first, last, embedder, device):
         raise ValueError(f"Неверный размер матрицы эмбеддингов: {path}")
     query = model.encode([spec["query_prefix"] + question], prompt="", normalize_embeddings=True)[0]
     scores = vectors[first - 1 : last] @ query
-    offsets = np.fromiter((chunk_id - first for chunk_id in eligible), dtype=np.intp)
-    order = offsets[np.argsort(-scores[offsets], kind="stable")[:top]]
-    return {int(i) + first: float(scores[i]) for i in order}
+    if not callable(eligible):
+        offsets = np.array(sorted(eligible), dtype=np.intp) - first
+        order = offsets[np.argsort(-scores[offsets], kind="stable")[:top]]
+        return {int(i) + first: float(scores[i]) for i in order}
+    # Apply the same SQL predicate to successive blocks until we have top eligible hits.
+    order = np.argsort(-scores, kind="stable") + first
+    ranking = {}
+    for start in range(0, len(order), DENSE_BLOCK):
+        ids = order[start : start + DENSE_BLOCK].tolist()
+        visible = eligible(ids)
+        for key in ids:
+            if key in visible:
+                ranking[key] = float(scores[key - first])
+                if len(ranking) == top:
+                    return ranking
+    return ranking
 
 
 def search(
@@ -969,22 +995,38 @@ def search(
     predicate, params = time_filter(
         info, as_of, publication_from, publication_to, corpus, forwarded_from, sources
     )
+    predicate = f"{predicate} AND {CITABLE_URL}"
     if mode == "bm25":
         ranking = bm25(db, question, top, info, predicate, params)
     else:
         if index is None or mode not in {"dense", "hybrid"}:
             raise ValueError("Для Dense и Hybrid нужны --index и корректный режим.")
         first, last = info["corpora"][corpus]["range"] if corpus else (1, info["chunks"])
-        eligible = [
+        # Fetch a small slice once. A narrow time window may have only a few
+        # eligible chunks and would otherwise require hundreds of index probes.
+        sample = {
             row[0]
             for row in db.execute(
-                f"SELECT c.chunk_id FROM {joins(info)} WHERE {predicate} ORDER BY c.chunk_id",
-                params,
+                f"SELECT c.chunk_id FROM {joins(info)} WHERE {predicate} LIMIT ?",
+                (*params, DENSE_BLOCK + 1),
             )
-        ]
-        if not eligible:
+        }
+        if not sample:
             return []
+
+        def visible(ids):
+            slots = ",".join("?" for _ in ids)
+            return {
+                row[0]
+                for row in db.execute(
+                    f"SELECT c.chunk_id FROM {joins(info)} "
+                    f"WHERE c.chunk_id IN ({slots}) AND {predicate}",
+                    (*ids, *params),
+                )
+            }
+
         candidates = max(50, top) if mode == "hybrid" else top
+        eligible = sample if len(sample) <= DENSE_BLOCK else visible
         semantic = dense(index, info, question, candidates, eligible, first, last, embedder, device)
         ranking = (
             rrf(bm25(db, question, candidates, info, predicate, params), semantic)

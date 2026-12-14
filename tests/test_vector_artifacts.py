@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -106,6 +107,53 @@ class VectorMappingTests(VectorFixture):
         with self.assertRaises(ValueError):
             mapped[0, 0] = 0
         np.testing.assert_array_equal(np.load(self.matrix, allow_pickle=False), self.values)
+
+    def test_skips_entire_ineligible_block_before_top_k(self):
+        values = np.ones((1025, 2), dtype=np.float32)
+        values[512:] = [0.0, 1.0]
+        np.save(self.matrix, values)
+        self.info["chunks"] = self.meta["chunks"] = len(values)
+        self.metadata.write_text(json.dumps(self.meta))
+        self.assertEqual(list(self.search((514, 515, 1025), last=len(values))), [514, 515, 1025])
+
+    def test_hybrid_filters_both_rankings_at_512_and_513_eligible_chunks(self):
+        tg, trade = self.index.with_suffix(".jsonl"), self.index.with_suffix(".empty")
+        trade.write_text("")
+        with tg.open("w") as stream:
+            for key in range(1, 1026):
+                day = 3 if 257 <= key <= 512 else 2 if key == 1025 else 1
+                row = {
+                    "id": str(key),
+                    "url": None if key == 256 else f"https://t.me/example/{key}",
+                    "source": "other" if key < 256 else "selected",
+                    "published_at": f"2026-01-0{day}T00:00:00Z",
+                    "text": "query" if key <= 512 or key == 1024 else "other",
+                }
+                stream.write(json.dumps(row) + "\n")
+        info = retrieval.build_index(self.index, tg, trade)
+        self.meta.update(index_id=info["id"], chunks=info["chunks"])
+        self.metadata.write_text(json.dumps(self.meta))
+        values = np.zeros((1025, 2), dtype=np.float32)
+        values[:512] = [1, 0]  # Excluded by source, missing URL (256) or date.
+        values[512:-1] = [0, 1]
+        values[-1] = [0.8, 0.6]
+        np.save(self.matrix, values)
+
+        db = self.enterContext(closing(retrieval.open_index(self.index)))
+        # 1024 is the only eligible lexical hit. On day two 1025 wins dense search.
+        for day, expected in [(1, [513, 1024, 514]), (2, [1024, 1025, 513])]:
+            with self.subTest(day=day):
+                hits = retrieval.search(
+                    db,
+                    "query",
+                    mode="hybrid",
+                    top=3,
+                    index=self.index,
+                    embedder="bge-m3",
+                    as_of=f"2026-01-0{day}T00:00:00Z",
+                    sources=["selected"],
+                )
+                self.assertEqual([hit["chunk_id"] for hit in hits], expected)
 
     def test_atomic_matrix_replacement_invalidates_same_path_shape_and_mtime(self):
         self.assertEqual(next(iter(self.search())), 1)

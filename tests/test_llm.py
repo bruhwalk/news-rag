@@ -1,16 +1,48 @@
 import json
 import os
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx
+from fastapi.testclient import TestClient
 
+from news_rag.api import create_app
 from news_rag.llm import DEFAULT_MODEL, ChatClient, LLMError, load_settings
 
 
 class LLMClientTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-only"}, clear=True))
+
+    def test_api_shares_openrouter_client_and_preserves_each_timeout(self):
+        overlap = Barrier(2, timeout=5)
+
+        def respond(request):
+            self.assertNotIn("cookie", request.headers)
+            timeout = json.loads(request.content)["messages"][0]["content"]
+            self.assertEqual(request.extensions["timeout"]["read"], float(timeout))
+            if timeout != "1":
+                overlap.wait()
+            choice = {"finish_reason": "stop", "message": {"content": "ok"}}
+            return httpx.Response(
+                200, headers={"set-cookie": "upstream=1; Path=/"}, json={"choices": [choice]}
+            )
+
+        transport = httpx.MockTransport(respond)
+        client = ChatClient(transport=transport)
+        app = create_app(SimpleNamespace(generator=client, warmup=lambda: None))
+        with patch.object(transport, "close") as close:
+            with TestClient(app), ThreadPoolExecutor(2) as workers:
+                client.complete("1", {}, 1)
+                replies = list(workers.map(lambda t: client.complete(str(t), {}, t)[0], (2, 3)))
+                self.assertEqual(replies, ["ok", "ok"])
+                close.assert_not_called()
+            close.assert_called_once_with()
+            client.complete("1", {}, 1)
+            self.assertEqual(close.call_count, 2)
 
     def test_chat_request_and_trace(self):
         payload = {"question": "Вопрос", "evidence": [{"id": "s1", "text": "Синтетика."}]}
@@ -21,7 +53,8 @@ class LLMClientTests(unittest.TestCase):
             body = json.loads(request.content)
             self.assertEqual(body["model"], DEFAULT_MODEL)
             self.assertEqual(
-                body["provider"], {"only": ["deepinfra/fp8"], "allow_fallbacks": False}
+                body["provider"],
+                {"only": ["deepinfra/fp8"], "allow_fallbacks": False, "max_price": cap},
             )
             self.assertEqual(body["reasoning"], {"enabled": False})
             self.assertEqual(body["messages"][0], {"role": "system", "content": "Системный промпт"})
@@ -36,7 +69,8 @@ class LLMClientTests(unittest.TestCase):
                 },
             )
 
-        client = ChatClient(transport=httpx.MockTransport(respond))
+        cap = {"prompt": 0.15, "completion": 1.875, "request": 0}
+        client = ChatClient(transport=httpx.MockTransport(respond), max_price=cap)
         content, trace = client.complete("Системный промпт", payload, timeout=1)
         self.assertEqual(json.loads(content), {"ok": True})
         self.assertEqual(trace["requested_model"], DEFAULT_MODEL)
