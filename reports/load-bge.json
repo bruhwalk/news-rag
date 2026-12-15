@@ -1,0 +1,1563 @@
+{
+  "questions_sha256": "3127b3b9b2ac55e05e8039ab606fe0e40e8d0169d9a52b2630d8360eae081caf",
+  "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+  "started_at": "2026-12-13T21:17:23.783130+00:00",
+  "method": "Closed loop, no retries. Nearest-rank latency on all attempts, including errors and queue. Warm-up excluded.",
+  "httpx_timeout_s": 45,
+  "warmup": {
+    "i": 1,
+    "seconds": 6.864641791966278,
+    "http": 200,
+    "request_id": "3c314a81f2674a988aa71f8513fb023b",
+    "generation_attempted": true,
+    "status": "answered",
+    "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+    "cost_usd": 0.0013083,
+    "response_model": "qwen/qwen3.8-27b",
+    "provider": "DeepInfra",
+    "usage": {
+      "prompt_tokens": 5097,
+      "completion_tokens": 290,
+      "total_tokens": 5387,
+      "cost": 0.0013083
+    }
+  },
+  "runs": [
+    {
+      "clients": 1,
+      "started_at": "2026-12-13T21:17:23.783159+00:00",
+      "n": 20,
+      "seconds": 101.07722991600167,
+      "rps": 0.1978685013095494,
+      "p50_s": 4.260478958021849,
+      "p95_s": 8.685823792009614,
+      "max_s": 9.874172125011683,
+      "over_20s": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "status_counts": {
+        "answered": 19,
+        "insufficient_evidence": 1
+      },
+      "generation_attempts": 20,
+      "generation_unknown": 0,
+      "generated_responses": 20,
+      "valid": true,
+      "samples": [
+        {
+          "i": 1,
+          "seconds": 5.841198125039227,
+          "http": 200,
+          "request_id": "63ce85b23f684dbfba488b6e59be03da",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000777225,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5097,
+            "completion_tokens": 289,
+            "total_tokens": 5386,
+            "cost": 0.000777225
+          }
+        },
+        {
+          "i": 2,
+          "seconds": 4.228582457988523,
+          "http": 200,
+          "request_id": "618abadfb7b944bd8a210ec0b7793592",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00109455,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5122,
+            "completion_tokens": 174,
+            "total_tokens": 5296,
+            "cost": 0.00109455
+          }
+        },
+        {
+          "i": 3,
+          "seconds": 6.625588792026974,
+          "http": 200,
+          "request_id": "e6d500e3cd574a4a906a3647aa51a23a",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001528125,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6050,
+            "completion_tokens": 331,
+            "total_tokens": 6381,
+            "cost": 0.001528125
+          }
+        },
+        {
+          "i": 4,
+          "seconds": 8.685823792009614,
+          "http": 200,
+          "request_id": "5eecf7ddb0b24d64ab73aec09e94ef9f",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001707075,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5668,
+            "completion_tokens": 457,
+            "total_tokens": 6125,
+            "cost": 0.001707075
+          }
+        },
+        {
+          "i": 5,
+          "seconds": 4.772028791019693,
+          "http": 200,
+          "request_id": "3abc569cea234571baf428cb7092afd3",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001244325,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5458,
+            "completion_tokens": 227,
+            "total_tokens": 5685,
+            "cost": 0.001244325
+          }
+        },
+        {
+          "i": 6,
+          "seconds": 5.150438332988415,
+          "http": 200,
+          "request_id": "0a6197b9e6de43c7a77724bc37889010",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001099125,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 4890,
+            "completion_tokens": 195,
+            "total_tokens": 5085,
+            "cost": 0.001099125
+          }
+        },
+        {
+          "i": 7,
+          "seconds": 3.8041201250161976,
+          "http": 200,
+          "request_id": "6f8953d0549642f7b770d92f028c23eb",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0011046,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5989,
+            "completion_tokens": 110,
+            "total_tokens": 6099,
+            "cost": 0.0011046
+          }
+        },
+        {
+          "i": 8,
+          "seconds": 3.7455256250104867,
+          "http": 200,
+          "request_id": "504f59396933449886bbcbac6b738751",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0005046,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6743,
+            "completion_tokens": 106,
+            "total_tokens": 6849,
+            "cost": 0.0005046
+          }
+        },
+        {
+          "i": 9,
+          "seconds": 2.097407166962512,
+          "http": 200,
+          "request_id": "4cd449512fb842b19dfb4b526d1ae065",
+          "generation_attempted": true,
+          "status": "insufficient_evidence",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000310425,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6311,
+            "completion_tokens": 37,
+            "total_tokens": 6348,
+            "cost": 0.000310425
+          }
+        },
+        {
+          "i": 10,
+          "seconds": 3.183715375023894,
+          "http": 200,
+          "request_id": "0366be2e2cf84a02b16278ba052a786c",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00053475,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5718,
+            "completion_tokens": 110,
+            "total_tokens": 5828,
+            "cost": 0.00053475
+          }
+        },
+        {
+          "i": 11,
+          "seconds": 3.2358339999918826,
+          "http": 200,
+          "request_id": "ade7ea7a7b2c4a5b9a8cf4d93b7abdab",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000521175,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5840,
+            "completion_tokens": 93,
+            "total_tokens": 5933,
+            "cost": 0.000521175
+          }
+        },
+        {
+          "i": 12,
+          "seconds": 8.424461125046946,
+          "http": 200,
+          "request_id": "32e741d8a21149a3ab1764799fb506fa",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00123525,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 4437,
+            "completion_tokens": 492,
+            "total_tokens": 4929,
+            "cost": 0.00123525
+          }
+        },
+        {
+          "i": 13,
+          "seconds": 4.260478958021849,
+          "http": 200,
+          "request_id": "12b900ff655645a0be98b4e12d20febf",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00115245,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6258,
+            "completion_tokens": 114,
+            "total_tokens": 6372,
+            "cost": 0.00115245
+          }
+        },
+        {
+          "i": 14,
+          "seconds": 3.453829334001057,
+          "http": 200,
+          "request_id": "d830cf97aa584a39abc27c1aa02356b3",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000710025,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 3496,
+            "completion_tokens": 99,
+            "total_tokens": 3595,
+            "cost": 0.000710025
+          }
+        },
+        {
+          "i": 15,
+          "seconds": 5.975332125031855,
+          "http": 200,
+          "request_id": "2c0f44d9c1184efa8a1ac7a7d273fc50",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001247925,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5382,
+            "completion_tokens": 235,
+            "total_tokens": 5617,
+            "cost": 0.001247925
+          }
+        },
+        {
+          "i": 16,
+          "seconds": 6.119423124997411,
+          "http": 200,
+          "request_id": "6e7ab9ba42654f5db38b40beae1c75a7",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001331025,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5336,
+            "completion_tokens": 283,
+            "total_tokens": 5619,
+            "cost": 0.001331025
+          }
+        },
+        {
+          "i": 17,
+          "seconds": 3.7302819580072537,
+          "http": 200,
+          "request_id": "d63c17b711274f8db8eadfde4c7bcf30",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00107235,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5749,
+            "completion_tokens": 112,
+            "total_tokens": 5861,
+            "cost": 0.00107235
+          }
+        },
+        {
+          "i": 18,
+          "seconds": 9.874172125011683,
+          "http": 200,
+          "request_id": "674811181a9d4d6d8e22d1288ee2d850",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00136785,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6298,
+            "completion_tokens": 602,
+            "total_tokens": 6900,
+            "cost": 0.00136785
+          }
+        },
+        {
+          "i": 19,
+          "seconds": 3.4665787919657305,
+          "http": 200,
+          "request_id": "319a3bdb9c22413eb1057069b094b97a",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0006267,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6256,
+            "completion_tokens": 116,
+            "total_tokens": 6372,
+            "cost": 0.0006267
+          }
+        },
+        {
+          "i": 20,
+          "seconds": 4.389258667011745,
+          "http": 200,
+          "request_id": "43f9b589915b4bc4826a072a34a9653a",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000611325,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6317,
+            "completion_tokens": 197,
+            "total_tokens": 6514,
+            "cost": 0.000611325
+          }
+        }
+      ],
+      "cost_usd": 0.019780875
+    },
+    {
+      "clients": 2,
+      "started_at": "2026-12-13T21:19:04.912301+00:00",
+      "n": 20,
+      "seconds": 52.14864624995971,
+      "rps": 0.3835190640258557,
+      "p50_s": 4.56045983399963,
+      "p95_s": 8.33577766601229,
+      "max_s": 10.504703207989223,
+      "over_20s": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "status_counts": {
+        "answered": 19,
+        "insufficient_evidence": 1
+      },
+      "generation_attempts": 20,
+      "generation_unknown": 0,
+      "generated_responses": 20,
+      "valid": true,
+      "samples": [
+        {
+          "i": 1,
+          "seconds": 5.681212791998405,
+          "http": 200,
+          "request_id": "eaa6a35659524f93b6e1763dab02ec0b",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000777225,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5097,
+            "completion_tokens": 289,
+            "total_tokens": 5386,
+            "cost": 0.000777225
+          }
+        },
+        {
+          "i": 2,
+          "seconds": 5.258933291013818,
+          "http": 200,
+          "request_id": "5a9f0d0c95364b8aad58a122c41831a7",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00056535,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5122,
+            "completion_tokens": 174,
+            "total_tokens": 5296,
+            "cost": 0.00056535
+          }
+        },
+        {
+          "i": 3,
+          "seconds": 6.94436120800674,
+          "http": 200,
+          "request_id": "a256afcda02b41c7a3905ebbcc86f6e8",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001032675,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6050,
+            "completion_tokens": 349,
+            "total_tokens": 6399,
+            "cost": 0.001032675
+          }
+        },
+        {
+          "i": 4,
+          "seconds": 10.504703207989223,
+          "http": 200,
+          "request_id": "d30f726cfc6740bc8f58ba773665e8d9",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001395375,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5668,
+            "completion_tokens": 573,
+            "total_tokens": 6241,
+            "cost": 0.001395375
+          }
+        },
+        {
+          "i": 5,
+          "seconds": 4.832098208018579,
+          "http": 200,
+          "request_id": "f682e34bf0024e48922c43a1e2908c77",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000715125,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5458,
+            "completion_tokens": 227,
+            "total_tokens": 5685,
+            "cost": 0.000715125
+          }
+        },
+        {
+          "i": 6,
+          "seconds": 3.3713463339954615,
+          "http": 200,
+          "request_id": "d1d16b9af9214e21a454e2766f0b2fbb",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000416175,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 4890,
+            "completion_tokens": 113,
+            "total_tokens": 5003,
+            "cost": 0.000416175
+          }
+        },
+        {
+          "i": 7,
+          "seconds": 3.6171207920415327,
+          "http": 200,
+          "request_id": "e906367c69b845828c8fe8d62388ffee",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0005754,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5989,
+            "completion_tokens": 110,
+            "total_tokens": 6099,
+            "cost": 0.0005754
+          }
+        },
+        {
+          "i": 8,
+          "seconds": 3.6814837499987334,
+          "http": 200,
+          "request_id": "0e1fae333e6947599da2fd7aa1b99ef7",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0005046,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6743,
+            "completion_tokens": 106,
+            "total_tokens": 6849,
+            "cost": 0.0005046
+          }
+        },
+        {
+          "i": 9,
+          "seconds": 2.409960500022862,
+          "http": 200,
+          "request_id": "e548242139104712b22372d77e296255",
+          "generation_attempted": true,
+          "status": "insufficient_evidence",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000310425,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6311,
+            "completion_tokens": 37,
+            "total_tokens": 6348,
+            "cost": 0.000310425
+          }
+        },
+        {
+          "i": 10,
+          "seconds": 3.5184292920166627,
+          "http": 200,
+          "request_id": "2903b2dcd8a94e6cacf34c2aeb877205",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00053475,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5718,
+            "completion_tokens": 110,
+            "total_tokens": 5828,
+            "cost": 0.00053475
+          }
+        },
+        {
+          "i": 11,
+          "seconds": 3.8823812499758787,
+          "http": 200,
+          "request_id": "4fd32e4fa5a444c08eb4addd094c715b",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000521175,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5840,
+            "completion_tokens": 93,
+            "total_tokens": 5933,
+            "cost": 0.000521175
+          }
+        },
+        {
+          "i": 12,
+          "seconds": 8.33577766601229,
+          "http": 200,
+          "request_id": "5599f6732f5842c0a0d45403a8ef9407",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001237125,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 4437,
+            "completion_tokens": 493,
+            "total_tokens": 4930,
+            "cost": 0.001237125
+          }
+        },
+        {
+          "i": 13,
+          "seconds": 4.671218207979109,
+          "http": 200,
+          "request_id": "015d113832804d4bb04024e5230ef95d",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0006195,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6258,
+            "completion_tokens": 112,
+            "total_tokens": 6370,
+            "cost": 0.0006195
+          }
+        },
+        {
+          "i": 14,
+          "seconds": 2.909238833002746,
+          "http": 200,
+          "request_id": "bb4d175c799449edba11c795361da957",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000357225,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 3496,
+            "completion_tokens": 99,
+            "total_tokens": 3595,
+            "cost": 0.000357225
+          }
+        },
+        {
+          "i": 15,
+          "seconds": 5.055385915969964,
+          "http": 200,
+          "request_id": "e5a93ad04ee5438d9758a8245881d82d",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000718725,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5382,
+            "completion_tokens": 235,
+            "total_tokens": 5617,
+            "cost": 0.000718725
+          }
+        },
+        {
+          "i": 16,
+          "seconds": 6.372699207975529,
+          "http": 200,
+          "request_id": "2d12f5116b5a469f92238511ecf766ec",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00076995,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5336,
+            "completion_tokens": 266,
+            "total_tokens": 5602,
+            "cost": 0.00076995
+          }
+        },
+        {
+          "i": 17,
+          "seconds": 3.8049237910308875,
+          "http": 200,
+          "request_id": "ec3ebb70afd94ab9abae0edaee52e4f6",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00054315,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5749,
+            "completion_tokens": 112,
+            "total_tokens": 5861,
+            "cost": 0.00054315
+          }
+        },
+        {
+          "i": 18,
+          "seconds": 6.761692250031047,
+          "http": 200,
+          "request_id": "0532c1357fe84b2d986b17ce79dbe618",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000878475,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6298,
+            "completion_tokens": 341,
+            "total_tokens": 6639,
+            "cost": 0.000878475
+          }
+        },
+        {
+          "i": 19,
+          "seconds": 4.019926917040721,
+          "http": 200,
+          "request_id": "acc27ba2d1ba4bc89336d2d3f6de0d4a",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0006267,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6256,
+            "completion_tokens": 116,
+            "total_tokens": 6372,
+            "cost": 0.0006267
+          }
+        },
+        {
+          "i": 20,
+          "seconds": 4.56045983399963,
+          "http": 200,
+          "request_id": "4b5aea5684194a5998fdcc3ab23fdcbb",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000611325,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6317,
+            "completion_tokens": 197,
+            "total_tokens": 6514,
+            "cost": 0.000611325
+          }
+        }
+      ],
+      "cost_usd": 0.01371045
+    },
+    {
+      "clients": 4,
+      "started_at": "2026-12-13T21:19:57.064806+00:00",
+      "n": 20,
+      "seconds": 32.05555516696768,
+      "rps": 0.6239168186551771,
+      "p50_s": 5.1259562079794705,
+      "p95_s": 11.229309500020463,
+      "max_s": 12.949544000031892,
+      "over_20s": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "status_counts": {
+        "answered": 19,
+        "insufficient_evidence": 1
+      },
+      "generation_attempts": 20,
+      "generation_unknown": 0,
+      "generated_responses": 20,
+      "valid": true,
+      "samples": [
+        {
+          "i": 1,
+          "seconds": 7.031912249978632,
+          "http": 200,
+          "request_id": "00650a17b43d4518a775c1bd508895a5",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0007791,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5097,
+            "completion_tokens": 290,
+            "total_tokens": 5387,
+            "cost": 0.0007791
+          }
+        },
+        {
+          "i": 2,
+          "seconds": 8.475323458958883,
+          "http": 200,
+          "request_id": "3e209467101c4049879ea560de519f88",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00056535,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5122,
+            "completion_tokens": 174,
+            "total_tokens": 5296,
+            "cost": 0.00056535
+          }
+        },
+        {
+          "i": 3,
+          "seconds": 11.229309500020463,
+          "http": 200,
+          "request_id": "a74979481b6c498481fbc5096e310e87",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001032675,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6050,
+            "completion_tokens": 349,
+            "total_tokens": 6399,
+            "cost": 0.001032675
+          }
+        },
+        {
+          "i": 4,
+          "seconds": 12.949544000031892,
+          "http": 200,
+          "request_id": "f631c24b662948d483a911813e8df1aa",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001177875,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5668,
+            "completion_tokens": 457,
+            "total_tokens": 6125,
+            "cost": 0.001177875
+          }
+        },
+        {
+          "i": 5,
+          "seconds": 6.80460229102755,
+          "http": 200,
+          "request_id": "43bef5ebee144b44b8acdb6923066a58",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000715125,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5458,
+            "completion_tokens": 227,
+            "total_tokens": 5685,
+            "cost": 0.000715125
+          }
+        },
+        {
+          "i": 6,
+          "seconds": 4.958484124974348,
+          "http": 200,
+          "request_id": "fee1394ac5a9419587ee64275b8c2c27",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0005643,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 4890,
+            "completion_tokens": 192,
+            "total_tokens": 5082,
+            "cost": 0.0005643
+          }
+        },
+        {
+          "i": 7,
+          "seconds": 6.000276792037766,
+          "http": 200,
+          "request_id": "2f70d09ba6e34e3ab40742b7db5b39f0",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0005754,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5989,
+            "completion_tokens": 110,
+            "total_tokens": 6099,
+            "cost": 0.0005754
+          }
+        },
+        {
+          "i": 8,
+          "seconds": 4.381076040968765,
+          "http": 200,
+          "request_id": "a321e73d2dac49c89163868569f64c6b",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0005046,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6743,
+            "completion_tokens": 106,
+            "total_tokens": 6849,
+            "cost": 0.0005046
+          }
+        },
+        {
+          "i": 9,
+          "seconds": 2.989510750048794,
+          "http": 200,
+          "request_id": "08bca0f131a74d5ebc231d9e8ae2f75a",
+          "generation_attempted": true,
+          "status": "insufficient_evidence",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000310425,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6311,
+            "completion_tokens": 37,
+            "total_tokens": 6348,
+            "cost": 0.000310425
+          }
+        },
+        {
+          "i": 10,
+          "seconds": 4.578849250043277,
+          "http": 200,
+          "request_id": "43cd32371b6942c1b1b713a346144f77",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00053475,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5718,
+            "completion_tokens": 110,
+            "total_tokens": 5828,
+            "cost": 0.00053475
+          }
+        },
+        {
+          "i": 11,
+          "seconds": 3.396903583954554,
+          "http": 200,
+          "request_id": "488bd40ada814759b4b3352cb0283edc",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000521175,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5840,
+            "completion_tokens": 93,
+            "total_tokens": 5933,
+            "cost": 0.000521175
+          }
+        },
+        {
+          "i": 12,
+          "seconds": 9.134947083017323,
+          "http": 200,
+          "request_id": "18a00769da4d49b982e9849f52210336",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001237125,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 4437,
+            "completion_tokens": 493,
+            "total_tokens": 4930,
+            "cost": 0.001237125
+          }
+        },
+        {
+          "i": 13,
+          "seconds": 5.333530750009231,
+          "http": 200,
+          "request_id": "636b18fbb8b5449d8b9b5a4cfc6b1bec",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0006195,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6258,
+            "completion_tokens": 112,
+            "total_tokens": 6370,
+            "cost": 0.0006195
+          }
+        },
+        {
+          "i": 14,
+          "seconds": 4.166322542005219,
+          "http": 200,
+          "request_id": "c0175c4757db44be8bb57059dd37c468",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000357225,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 3496,
+            "completion_tokens": 99,
+            "total_tokens": 3595,
+            "cost": 0.000357225
+          }
+        },
+        {
+          "i": 15,
+          "seconds": 5.1259562079794705,
+          "http": 200,
+          "request_id": "e1c3c832b1474887a042d47be08cec36",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000613725,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5382,
+            "completion_tokens": 179,
+            "total_tokens": 5561,
+            "cost": 0.000613725
+          }
+        },
+        {
+          "i": 16,
+          "seconds": 5.951906792004593,
+          "http": 200,
+          "request_id": "84abb68a2ecc458ba4d738ff69868a96",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000801825,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5336,
+            "completion_tokens": 283,
+            "total_tokens": 5619,
+            "cost": 0.000801825
+          }
+        },
+        {
+          "i": 17,
+          "seconds": 4.442744416999631,
+          "http": 200,
+          "request_id": "807b629560c04ac09252baf0bb190534",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00054315,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5749,
+            "completion_tokens": 112,
+            "total_tokens": 5861,
+            "cost": 0.00054315
+          }
+        },
+        {
+          "i": 18,
+          "seconds": 6.779841583047528,
+          "http": 200,
+          "request_id": "f998625a9d004e90aefec42c32cca328",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000908475,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6298,
+            "completion_tokens": 357,
+            "total_tokens": 6655,
+            "cost": 0.000908475
+          }
+        },
+        {
+          "i": 19,
+          "seconds": 3.6238332499633543,
+          "http": 200,
+          "request_id": "c06cd0f731834a3fa6637255d8c2fc61",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0006267,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6256,
+            "completion_tokens": 116,
+            "total_tokens": 6372,
+            "cost": 0.0006267
+          }
+        },
+        {
+          "i": 20,
+          "seconds": 4.945029208029155,
+          "http": 200,
+          "request_id": "2ca7a704888e444ba0ce08b1392c4248",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000611325,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6317,
+            "completion_tokens": 197,
+            "total_tokens": 6514,
+            "cost": 0.000611325
+          }
+        }
+      ],
+      "cost_usd": 0.013599825
+    },
+    {
+      "clients": 1,
+      "started_at": "2026-12-13T21:20:29.151096+00:00",
+      "n": 20,
+      "seconds": 99.48504883301212,
+      "rps": 0.2010352332798313,
+      "p50_s": 4.388570915965829,
+      "p95_s": 8.528620167053305,
+      "max_s": 11.557550917030312,
+      "over_20s": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "status_counts": {
+        "answered": 19,
+        "insufficient_evidence": 1
+      },
+      "generation_attempts": 20,
+      "generation_unknown": 0,
+      "generated_responses": 20,
+      "valid": true,
+      "samples": [
+        {
+          "i": 1,
+          "seconds": 5.2826577089726925,
+          "http": 200,
+          "request_id": "1944ced386ea43c3a04b8ea9a2a27316",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0007791,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5097,
+            "completion_tokens": 290,
+            "total_tokens": 5387,
+            "cost": 0.0007791
+          }
+        },
+        {
+          "i": 2,
+          "seconds": 4.102848584007006,
+          "http": 200,
+          "request_id": "3a6b9a6aad9e40d5bfa48110512a137c",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00056535,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5122,
+            "completion_tokens": 174,
+            "total_tokens": 5296,
+            "cost": 0.00056535
+          }
+        },
+        {
+          "i": 3,
+          "seconds": 6.6099102920270525,
+          "http": 200,
+          "request_id": "0dd4e60bbb8a45c4baf9214f88729c88",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0010458,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6050,
+            "completion_tokens": 356,
+            "total_tokens": 6406,
+            "cost": 0.0010458
+          }
+        },
+        {
+          "i": 4,
+          "seconds": 8.528620167053305,
+          "http": 200,
+          "request_id": "1c7690a2f13346f099a0aa6972b8a28d",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001177875,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5668,
+            "completion_tokens": 457,
+            "total_tokens": 6125,
+            "cost": 0.001177875
+          }
+        },
+        {
+          "i": 5,
+          "seconds": 4.698030249972362,
+          "http": 200,
+          "request_id": "f524ef6cc7a14be0a591926cd11c6624",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000711375,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5458,
+            "completion_tokens": 225,
+            "total_tokens": 5683,
+            "cost": 0.000711375
+          }
+        },
+        {
+          "i": 6,
+          "seconds": 4.388570915965829,
+          "http": 200,
+          "request_id": "e4bcca3649654651be3564996ac02041",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0005643,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 4890,
+            "completion_tokens": 192,
+            "total_tokens": 5082,
+            "cost": 0.0005643
+          }
+        },
+        {
+          "i": 7,
+          "seconds": 4.530854500015266,
+          "http": 200,
+          "request_id": "93898fbd57984a9dae8b99e7f96ca017",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0005754,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5989,
+            "completion_tokens": 110,
+            "total_tokens": 6099,
+            "cost": 0.0005754
+          }
+        },
+        {
+          "i": 8,
+          "seconds": 3.681496583041735,
+          "http": 200,
+          "request_id": "b9b13023201545089c5d90b46693beb6",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0005046,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6743,
+            "completion_tokens": 106,
+            "total_tokens": 6849,
+            "cost": 0.0005046
+          }
+        },
+        {
+          "i": 9,
+          "seconds": 2.172422833973542,
+          "http": 200,
+          "request_id": "be332ce83dd14bbfbbbe021823bee494",
+          "generation_attempted": true,
+          "status": "insufficient_evidence",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000310425,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6311,
+            "completion_tokens": 37,
+            "total_tokens": 6348,
+            "cost": 0.000310425
+          }
+        },
+        {
+          "i": 10,
+          "seconds": 3.430585250025615,
+          "http": 200,
+          "request_id": "a8e31a365b4943fd9cb373dc02462258",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00053475,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5718,
+            "completion_tokens": 110,
+            "total_tokens": 5828,
+            "cost": 0.00053475
+          }
+        },
+        {
+          "i": 11,
+          "seconds": 3.1798434999655,
+          "http": 200,
+          "request_id": "f5152a2703a04f7ca18726c54c53c163",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000521175,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5840,
+            "completion_tokens": 93,
+            "total_tokens": 5933,
+            "cost": 0.000521175
+          }
+        },
+        {
+          "i": 12,
+          "seconds": 8.168176374980249,
+          "http": 200,
+          "request_id": "942c32d7385a4ad2bbc23b3babad8543",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.001237125,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 4437,
+            "completion_tokens": 493,
+            "total_tokens": 4930,
+            "cost": 0.001237125
+          }
+        },
+        {
+          "i": 13,
+          "seconds": 3.5075357080204412,
+          "http": 200,
+          "request_id": "d4557d28357c4e63b83b66c15db6f369",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00062325,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6258,
+            "completion_tokens": 114,
+            "total_tokens": 6372,
+            "cost": 0.00062325
+          }
+        },
+        {
+          "i": 14,
+          "seconds": 2.891795124975033,
+          "http": 200,
+          "request_id": "49797cd723d94be09f2095a2360e5e04",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000357225,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 3496,
+            "completion_tokens": 99,
+            "total_tokens": 3595,
+            "cost": 0.000357225
+          }
+        },
+        {
+          "i": 15,
+          "seconds": 4.909965041966643,
+          "http": 200,
+          "request_id": "b4014d3260394cdbb70af09e677631ef",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000718725,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5382,
+            "completion_tokens": 235,
+            "total_tokens": 5617,
+            "cost": 0.000718725
+          }
+        },
+        {
+          "i": 16,
+          "seconds": 6.036502124974504,
+          "http": 200,
+          "request_id": "9c2e8af861a54604ba705713f602853a",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000801825,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5336,
+            "completion_tokens": 283,
+            "total_tokens": 5619,
+            "cost": 0.000801825
+          }
+        },
+        {
+          "i": 17,
+          "seconds": 3.246297166973818,
+          "http": 200,
+          "request_id": "d4b2220069ad440f98a791bc258dcc10",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.00054315,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 5749,
+            "completion_tokens": 112,
+            "total_tokens": 5861,
+            "cost": 0.00054315
+          }
+        },
+        {
+          "i": 18,
+          "seconds": 11.557550917030312,
+          "http": 200,
+          "request_id": "00ce83503cdd4ece86b85873be798a3a",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0013716,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6298,
+            "completion_tokens": 604,
+            "total_tokens": 6902,
+            "cost": 0.0013716
+          }
+        },
+        {
+          "i": 19,
+          "seconds": 3.97438420902472,
+          "http": 200,
+          "request_id": "a757b201009d48f0a8175b9ae1644d2c",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.0006267,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6256,
+            "completion_tokens": 116,
+            "total_tokens": 6372,
+            "cost": 0.0006267
+          }
+        },
+        {
+          "i": 20,
+          "seconds": 4.575949040998239,
+          "http": 200,
+          "request_id": "b18e4e2947594514bb3d76849490e098",
+          "generation_attempted": true,
+          "status": "answered",
+          "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+          "cost_usd": 0.000611325,
+          "response_model": "qwen/qwen3.8-27b",
+          "provider": "DeepInfra",
+          "usage": {
+            "prompt_tokens": 6317,
+            "completion_tokens": 197,
+            "total_tokens": 6514,
+            "cost": 0.000611325
+          }
+        }
+      ],
+      "cost_usd": 0.014181075
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "schema": "generators-dev-comparison-v1",
+  "registered_at_utc": "2026-12-06T13:08:01.914359+00:00",
+  "registered_before_new_generations": true,
+  "bank_manifest_sha256": "0f4bbdd60209476c85513912ad5de139c0a772d29398a3640e40db17a5453521",
+  "models": {
+    "qwen36": "qwen/qwen3.6-35b-a3b",
+    "qwen38": "qwen/qwen3.8-27b",
+    "gemma4": "google/gemma-4-31b-it"
+  },
+  "provider": "deepinfra/fp8",
+  "allow_fallbacks": false,
+  "questions": 50,
+  "dev_label_counts": {
+    "answer": 43,
+    "insufficient_evidence": 5,
+    "needs_clarification": 2
+  },
+  "required_facts": 77,
+  "context": {
+    "candidate_depth": 20,
+    "reranker": "bge-m3",
+    "fragments": 8,
+    "characters": 17000,
+    "time_decay": false,
+    "freshness": "off"
+  },
+  "generation": {
+    "temperature": 0,
+    "reasoning": false,
+    "max_output_tokens": 1024,
+    "timeout_seconds": 60,
+    "attempts_per_question_model": 1,
+    "balanced_cyclic_order": true
+  },
+  "evaluation": {
+    "primary": "all six applicable source-grounded rubric criteria passed, with execution errors included in denominator",
+    "origin": "LLM-assisted source review with blind model aliases; secondary review of a random sample and disputed rows",
+    "rounding": "Allow75.85 only when supported by the explicitly labelled rounded exchange-rate source; retain75.8532 as exact value",
+    "completeness": "Required answer facts/conditions for the question, not unasked source details"
+  },
+  "selection_rule": [
+    "maximize acceptable answers among all50",
+    "maximize supported-claims fraction",
+    "minimize execution errors",
+    "minimize actual API cost",
+    "keep qwen36 if still tied"
+  ],
+  "bootstrap": {
+    "paired_unit": "split_group",
+    "iterations": 10000,
+    "seed": 20261206,
+    "groups_all": 38,
+    "groups_answerable": 37,
+    "confidence": 0.95
+  },
+  "budget": {
+    "global_approved_usd": "5.00",
+    "previous_dev_actual_usd": "0.04280125",
+    "mvp_models_plan_limit_usd": "3.90",
+    "selected_baseline_plan_limit_usd": "0.90",
+    "total_with_previous_usd": "4.84280125"
+  },
+  "baseline_followup": "After selecting the generator, evaluate that same model on the fixed Hybrid context without reranking; separate plan, same cohort/rubric.",
+  "scope": "Generator comparison uses fixed contexts; measured generation path latency is not full end-to-end RAG SLA.",
+  "closed_test_inference_runs": 0
+}
