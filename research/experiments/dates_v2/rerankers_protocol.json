@@ -1,0 +1,124 @@
+{
+  "schema_version": "hw3-rerankers-dev-v1",
+  "registered_before_model_runs": true,
+  "candidate_pool": "artifacts/hw3-dates-v2/retrieval/hybrid.json",
+  "candidate_pool_sha256": "af8cd9689cb2093d195e112bf508cb0ced42746a659f5e682c0aeb6e73fc9cda",
+  "bank_manifest_sha256": "0f4bbdd60209476c85513912ad5de139c0a772d29398a3640e40db17a5453521",
+  "index_sha256": "a9fa6559c3eb5cc81660388cfcc1def96d4e2e91643534bb2a4860017ad1cb46",
+  "dev_ids": [
+    "nr-001",
+    "nr-003",
+    "nr-005",
+    "nr-014",
+    "nr-015",
+    "nr-017",
+    "nr-018",
+    "nr-020",
+    "nr-023",
+    "nr-025",
+    "nr-038",
+    "nr-039",
+    "nr-041",
+    "nr-042",
+    "nr-044",
+    "nr-045",
+    "nr-046",
+    "nr-048",
+    "nr-049",
+    "nr-052",
+    "nr-054",
+    "nr-056",
+    "nr-060",
+    "nr-062",
+    "nr-065",
+    "nr-066",
+    "nr-067",
+    "nr-070",
+    "nr-073",
+    "nr-075",
+    "nr-086",
+    "nr-087",
+    "nr-088",
+    "nr-089",
+    "nr-092",
+    "nr-096",
+    "nr-097",
+    "nr-100",
+    "nr-102",
+    "nr-105",
+    "nr-106",
+    "nr-107",
+    "nr-108",
+    "nr-109",
+    "nr-110",
+    "nr-111",
+    "nr-112",
+    "nr-120",
+    "nr-121",
+    "nr-122"
+  ],
+  "positive_questions": 43,
+  "positive_facts": 77,
+  "positive_groups": 37,
+  "candidate_depth": 20,
+  "context": {
+    "fragments": 8,
+    "characters": 17000
+  },
+  "time_decay": false,
+  "prediction_batch_size": 32,
+  "arms": [
+    "none",
+    "bge-m3"
+  ],
+  "models": {
+    "qwen3-0.6b": [
+      "Qwen/Qwen3-Reranker-0.6B",
+      "e61197ed45024b0ed8a2d74b80b4d909f1255473"
+    ],
+    "bge-m3": [
+      "BAAI/bge-reranker-v2-m3",
+      "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+    ]
+  },
+  "scoring": "Production CrossEncoder.predict on (question, whole original excerpt). Qwen explicit FP32/eager for detected MPS left-padding SDPA numerical failure; BGE native configuration. No quantization. Stable ties preserve input Hybrid rank.",
+  "qwen_adapter": "Pinned ST-native Transformer text-generation + LogitScore(yes-no), default query instruction and chat template; verify live structure before formal dev scoring.",
+  "synthetic_precheck": "One artificial relevant/irrelevant pair per model before dev; never use test questions.",
+  "selection_metric": "Full registered seed fact context count, then macro fact coverage; lower p95/simplicity if tied. Top20 recall is invariant.",
+  "limitations": [
+    "Incomplete alternative evidence labels; seed coverage does not establish answer quality.",
+    "Historical queries use MVP whole-corpus BM25 IDF with as_of-filtered candidate texts.",
+    "No API or closed test inference in this reranker stage."
+  ],
+  "adapter_sources": [
+    "https://huggingface.co/Qwen/Qwen3-Reranker-0.6B/blob/e61197ed45024b0ed8a2d74b80b4d909f1255473/README.md",
+    "https://huggingface.co/Qwen/Qwen3-Reranker-0.6B/blob/e61197ed45024b0ed8a2d74b80b4d909f1255473/config_sentence_transformers.json",
+    "https://huggingface.co/Qwen/Qwen3-Reranker-0.6B/blob/e61197ed45024b0ed8a2d74b80b4d909f1255473/chat_template.jinja",
+    "https://huggingface.co/BAAI/bge-reranker-v2-m3/blob/953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e/README.md"
+  ],
+  "selection_rule": {
+    "primary": "maximize full_seed_context_questions among43positive",
+    "secondary": "maximize question_macro.seed_fact_recall@context",
+    "eligibility": "macro seed FactRecall@context must not be lower than none",
+    "tie_break": "lower reranker p95; prefer simplicity of none when quality ties",
+    "decision_scope": "Verify the existing BGE dev candidate after restoring date rules; no claim of a new Qwen versus BGE comparison."
+  },
+  "token_preflight": "All1000 fixedcandidatepairs: untruncated native pair-tokenizer lengths; fail on truncation or template mismatch.",
+  "qwen_backend": {
+    "parameter_dtype": "torch.float32",
+    "attention_implementation": "eager",
+    "reason": "Synthetic padded causal SDPA produced NaN on MPS at both bf16/fp32; eager FP32 was finite across length/padding variants and matched CPU FP32 ranking."
+  },
+  "synthetic_numerical_probe": {
+    "artifact": "artifacts/hw3-rerankers-dev/v3/checks/qwen-padding-probe.json",
+    "sha256": "dad03698ae93c37db88a4dafea47f5d2e3ff7d4abbf36111df66e624d82b3c51",
+    "finite_all_fp32_eager_MPS": true,
+    "CPU_FP32_ranking_agreement_all_cases": true,
+    "max_abs_score_difference": 4.38690185546875e-05
+  },
+  "dev_label_counts": {
+    "answer": 43,
+    "insufficient_evidence": 5,
+    "needs_clarification": 2
+  }
+}

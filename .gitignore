@@ -15,4 +15,7 @@ data/
 artifacts/
 logs/
 *.log
+*.session
+*.session-*
 /tmp/
+/data.zip

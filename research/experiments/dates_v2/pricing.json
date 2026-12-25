@@ -1,0 +1,91 @@
+{
+  "checked_at_utc": "2026-12-06T12:43:08.148508+00:00",
+  "models": {
+    "qwen/qwen3.6-35b-a3b": {
+      "provider": "deepinfra/fp8",
+      "prompt_per_million_usd": "0.1000000",
+      "completion_per_million_usd": "0.95000000",
+      "request_usd": "0",
+      "source_url": "https://openrouter.ai/api/v1/models/qwen/qwen3.6-35b-a3b/endpoints",
+      "supported_parameters": [
+        "reasoning",
+        "include_reasoning",
+        "max_tokens",
+        "temperature",
+        "top_p",
+        "stop",
+        "frequency_penalty",
+        "presence_penalty",
+        "repetition_penalty",
+        "top_k",
+        "seed",
+        "min_p",
+        "structured_outputs",
+        "tools",
+        "tool_choice",
+        "response_format",
+        "logit_bias"
+      ],
+      "context_length": 262144,
+      "max_completion_tokens": 65536
+    },
+    "qwen/qwen3.8-27b": {
+      "provider": "deepinfra/fp8",
+      "prompt_per_million_usd": "0.15000000",
+      "completion_per_million_usd": "1.875000000",
+      "request_usd": "0",
+      "source_url": "https://openrouter.ai/api/v1/models/qwen/qwen3.8-27b/endpoints",
+      "supported_parameters": [
+        "reasoning",
+        "include_reasoning",
+        "max_tokens",
+        "temperature",
+        "top_p",
+        "stop",
+        "frequency_penalty",
+        "presence_penalty",
+        "repetition_penalty",
+        "top_k",
+        "seed",
+        "min_p",
+        "logit_bias",
+        "response_format",
+        "structured_outputs",
+        "tools",
+        "tool_choice",
+        "strict_tool_schemas",
+        "reasoning_effort"
+      ],
+      "context_length": 262144,
+      "max_completion_tokens": 235929
+    },
+    "google/gemma-4-31b-it": {
+      "provider": "deepinfra/fp8",
+      "prompt_per_million_usd": "0.2000000",
+      "completion_per_million_usd": "0.4000000",
+      "request_usd": "0",
+      "source_url": "https://openrouter.ai/api/v1/models/google/gemma-4-31b-it/endpoints",
+      "supported_parameters": [
+        "reasoning",
+        "include_reasoning",
+        "max_tokens",
+        "temperature",
+        "top_p",
+        "stop",
+        "frequency_penalty",
+        "presence_penalty",
+        "repetition_penalty",
+        "top_k",
+        "seed",
+        "min_p",
+        "tool_choice",
+        "tools",
+        "response_format",
+        "structured_outputs",
+        "logit_bias"
+      ],
+      "context_length": 262144,
+      "max_completion_tokens": 16384
+    }
+  }
+}
