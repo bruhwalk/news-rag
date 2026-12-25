@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="517" viewBox="0 0 1000 517" role="img" aria-labelledby="title desc">
+<title id="title">Задержка POST /ask при разной нагрузке</title>
+<desc id="desc">Hybrid и Qwen3.8-27B через OpenRouter. В каждой серии 20 запросов с учётом ошибок. Пунктиром показана цель p95 в 20 секунд.</desc>
+<rect width="100%" height="100%" rx="14" fill="#fafbfc"/>
+<g font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#192e43">
+<text x="30" y="41" font-weight="bold" font-size="25">Время полного ответа POST /ask, с</text>
+<text x="30" y="76" fill="#405368">Hybrid + Qwen3.8-27B · OpenRouter · 20 запросов на серию</text>
+<rect x="513" y="62" width="17" height="14" rx="3" fill="#087d74"/><text x="538" y="75">p50</text>
+<rect x="596" y="62" width="17" height="14" rx="3" fill="#294f87"/><text x="621" y="75">p95</text>
+<circle cx="689" cy="69" r="5" fill="#fff" stroke="#192e43" stroke-width="2"/><text x="703" y="75">максимум</text>
+<path d="M819 69h23" stroke="#b25613" stroke-width="2" stroke-dasharray="6 4"/><text x="851" y="75">цель p95</text>
+<path d="M28 94h944" stroke="#d8e0e6"/>
+<text x="28" y="121" fill="#41586e">Клиенты</text>
+<g text-anchor="end" font-weight="bold"><text x="780" y="121" fill="#087d74">p50</text><text x="868" y="121" fill="#294f87">p95</text><text x="963" y="121">Макс.</text></g>
+<path d="M148 134V456" stroke="#dce5eb"/>
+<text x="148" y="121" text-anchor="middle" fill="#62768a">0</text>
+<path d="M256 134V456" stroke="#dce5eb"/>
+<text x="256" y="121" text-anchor="middle" fill="#62768a">5</text>
+<path d="M365 134V456" stroke="#dce5eb"/>
+<text x="365" y="121" text-anchor="middle" fill="#62768a">10</text>
+<path d="M473 134V456" stroke="#dce5eb"/>
+<text x="473" y="121" text-anchor="middle" fill="#62768a">15</text>
+<path d="M582 134V456" stroke="#dce5eb"/>
+<text x="582" y="121" text-anchor="middle" fill="#b25613">20</text>
+<path d="M690 134V456" stroke="#dce5eb"/>
+<text x="690" y="121" text-anchor="middle" fill="#62768a">25</text>
+<text x="32" y="177" font-weight="bold" font-size="18">1</text>
+<rect x="148" y="149" width="138" height="19" rx="3" fill="#087d74"/>
+<rect x="148" y="173" width="211" height="19" rx="3" fill="#294f87"/>
+<circle cx="371" cy="182.5" r="5" stroke="#192e43" fill="#fff" stroke-width="2"/>
+<text x="780" y="177" text-anchor="end" fill="#087d74" font-size="19" font-weight="bold">6,34</text>
+<text x="868" y="177" text-anchor="end" fill="#294f87" font-size="19" font-weight="bold">9,71</text>
+<text x="963" y="177" text-anchor="end" fill="#192e43" font-size="19" font-weight="bold">10,30</text>
+<text x="32" y="256" font-weight="bold" font-size="18">2</text>
+<rect x="148" y="228" width="134" height="19" rx="3" fill="#087d74"/>
+<rect x="148" y="252" width="311" height="19" rx="3" fill="#294f87"/>
+<circle cx="466" cy="261.5" r="5" stroke="#192e43" fill="#fff" stroke-width="2"/>
+<text x="780" y="256" text-anchor="end" fill="#087d74" font-size="19" font-weight="bold">6,19</text>
+<text x="868" y="256" text-anchor="end" fill="#294f87" font-size="19" font-weight="bold">14,36</text>
+<text x="963" y="256" text-anchor="end" fill="#192e43" font-size="19" font-weight="bold">14,68</text>
+<text x="32" y="335" font-weight="bold" font-size="18">4</text>
+<rect x="148" y="307" width="168" height="19" rx="3" fill="#087d74"/>
+<rect x="148" y="331" width="275" height="19" rx="3" fill="#294f87"/>
+<circle cx="493" cy="340.5" r="5" stroke="#192e43" fill="#fff" stroke-width="2"/>
+<text x="780" y="335" text-anchor="end" fill="#087d74" font-size="19" font-weight="bold">7,75</text>
+<text x="868" y="335" text-anchor="end" fill="#294f87" font-size="19" font-weight="bold">12,70</text>
+<text x="963" y="335" text-anchor="end" fill="#192e43" font-size="19" font-weight="bold">15,91</text>
+<text x="32" y="414" font-weight="bold" font-size="18">1 (повтор)</text>
+<rect x="148" y="386" width="123" height="19" rx="3" fill="#087d74"/>
+<rect x="148" y="410" width="229" height="19" rx="3" fill="#294f87"/>
+<circle cx="403" cy="419.5" r="5" stroke="#192e43" fill="#fff" stroke-width="2"/>
+<text x="780" y="414" text-anchor="end" fill="#087d74" font-size="19" font-weight="bold">5,67</text>
+<text x="868" y="414" text-anchor="end" fill="#294f87" font-size="19" font-weight="bold">10,58</text>
+<text x="963" y="414" text-anchor="end" fill="#192e43" font-size="19" font-weight="bold">11,76</text>
+<path d="M582 134V456" stroke="#b25613" stroke-width="2" stroke-dasharray="6 4"/>
+<path d="M28 467h944" stroke="#d8e0e6"/>
+<text x="28" y="497" font-size="15" fill="#455b70">Задержка включает очередь и ошибки. Прогрев исключён. Целевой p95 для одного клиента — до 20 секунд.</text>
+</g>
+</svg>

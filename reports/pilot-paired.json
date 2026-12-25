@@ -1,0 +1,639 @@
+{
+  "protocol": "Diagnostic reuse of 50 previously opened test questions. Prior outputs frozen. 2 blinded AI graders on 100 shuffled outputs. Identical own-citation rule adjudicated on one common pair. No gold changes. Cluster bootstrap split_group n=10000 seed=20261214. McNemar ignores clusters. Nearest-rank seconds for complete RAG incl. reservation, milliseconds by stage. Max/total costs USD.",
+  "archived_baseline_before_regrade": {
+    "critical": 3,
+    "claims": {
+      "supported": 53,
+      "unsupported": 3,
+      "contradicted": 2
+    }
+  },
+  "baseline": {
+    "n": 50,
+    "counts": {
+      "accepted": 29,
+      "errors": 1,
+      "facts": 77,
+      "facts_ok": 52,
+      "critical": 1,
+      "top20_all": 41,
+      "top20_facts": 75,
+      "first8_all": 29,
+      "first8_facts": 54,
+      "context_all": 29,
+      "context_facts": 54
+    },
+    "claims": {
+      "supported": 53,
+      "unsupported": 4,
+      "contradicted": 1
+    },
+    "support": [
+      53,
+      58
+    ],
+    "actions": {
+      "answer->insufficient_evidence": 11,
+      "answer->answered": 31,
+      "answer->error": 1,
+      "insufficient_evidence->answered": 1,
+      "insufficient_evidence->insufficient_evidence": 5,
+      "needs_clarification->needs_clarification": 1
+    },
+    "by_expected_and_domain": {
+      "answer": [
+        24,
+        43
+      ],
+      "telegram": [
+        14,
+        25
+      ],
+      "insufficient_evidence": [
+        5,
+        6
+      ],
+      "trade": [
+        9,
+        17
+      ],
+      "mixed": [
+        1,
+        1
+      ],
+      "needs_clarification": [
+        0,
+        1
+      ]
+    },
+    "calls": 50,
+    "max_usd": "0.001337475",
+    "sum_usd": "0.041968500",
+    "n_over_20": 0,
+    "p50_p95_max": {
+      "s": [
+        5.22018,
+        13.7391,
+        19.90666
+      ]
+    }
+  },
+  "updated": {
+    "n": 50,
+    "counts": {
+      "accepted": 38,
+      "errors": 0,
+      "facts": 77,
+      "facts_ok": 69,
+      "critical": 1,
+      "top20_all": 41,
+      "top20_facts": 75,
+      "first8_all": 40,
+      "first8_facts": 74,
+      "context_all": 41,
+      "context_facts": 75
+    },
+    "claims": {
+      "supported": 73,
+      "unsupported": 3,
+      "contradicted": 1
+    },
+    "support": [
+      73,
+      77
+    ],
+    "actions": {
+      "answer->answered": 42,
+      "insufficient_evidence->answered": 1,
+      "answer->insufficient_evidence": 1,
+      "insufficient_evidence->insufficient_evidence": 5,
+      "needs_clarification->needs_clarification": 1
+    },
+    "by_expected_and_domain": {
+      "answer": [
+        33,
+        43
+      ],
+      "telegram": [
+        21,
+        25
+      ],
+      "insufficient_evidence": [
+        4,
+        6
+      ],
+      "trade": [
+        11,
+        17
+      ],
+      "mixed": [
+        1,
+        1
+      ],
+      "needs_clarification": [
+        1,
+        1
+      ]
+    },
+    "calls": 48,
+    "max_usd": "0.0014316",
+    "sum_usd": "0.054980625",
+    "n_over_20": 1,
+    "p50_p95_max": {
+      "s": [
+        4.72682,
+        10.9841,
+        20.34463
+      ],
+      "open_ms": [
+        0.33,
+        5644.8,
+        6378.92
+      ],
+      "snapshot_ms": [
+        0.13,
+        0.28,
+        0.84
+      ],
+      "marks_ms": [
+        247.25,
+        280.9,
+        280.9
+      ],
+      "filter_ms": [
+        1.5,
+        5647.5,
+        6379.9
+      ],
+      "search_ms": [
+        300.4,
+        581.2,
+        673.8
+      ],
+      "rerank_ms": [
+        1126.3,
+        1322.2,
+        1623.3
+      ],
+      "context_ms": [
+        1.3,
+        1.5,
+        1.6
+      ],
+      "generation_ms": [
+        3230.8,
+        4678.9,
+        18656.8
+      ]
+    }
+  },
+  "paired": {
+    "gained": 11,
+    "lost": 2,
+    "both_pass": 27,
+    "both_fail": 10,
+    "delta_pp": 18.0,
+    "groups": 43,
+    "ci95_pp": [
+      6.25,
+      31.82
+    ],
+    "mcnemar_exact_two_sided": 0.0224609,
+    "common_searches": 48,
+    "same_order": 48
+  },
+  "blind": {
+    "judge1": {
+      "off": 30,
+      "bge-m3": 39
+    },
+    "judge2": {
+      "off": 30,
+      "bge-m3": 39
+    },
+    "final": {
+      "off": 29,
+      "bge-m3": 38
+    }
+  },
+  "plan_sha256": "da0ddf1ef2a42692d98c0c7ca3ce0d9a9670d9bcd34d797b76efaee70c042c73",
+  "original_plan_sha256": "398aff17a9545ed5147e70d5c8757f1c8b46c8705f91313bb91c74c76c9ae83a",
+  "snapshot": "4a5134b0c9c24015aa3d3ff3912691ac",
+  "policy": "first-version-by-publication-v2",
+  "future": 0,
+  "source_audit_issues": 0,
+  "observed_sensitivity": {
+    "split": "test",
+    "policy": "first-version-by-publication-v2",
+    "review_origin": "llm_source_review",
+    "questions": 50,
+    "claims": 77,
+    "accepted": 38,
+    "supported": 73,
+    "gold_references": 58,
+    "gold_observed_after_as_of": 0,
+    "citations": 82,
+    "citations_observed_after_as_of": 1,
+    "questions_with_late_citations": 1,
+    "claims_with_only_late_citations": 3,
+    "supported_claims_with_only_late_citations": 3,
+    "accepted_with_claim_losing_all_citations": 0,
+    "if_observed_by_as_of_required": {
+      "supported": 70,
+      "accepted_upper_bound": 38
+    },
+    "note": "Сохраняем эталоны, ответы и оценки. Убираем ссылки с observed_at позже as_of. Если утверждение лишилось всех ссылок, ответ не проходит. Это проверка чувствительности без повторного запуска. Позднее наблюдение само по себе не доказывает утечку."
+  },
+  "human_confirmation_pending": true,
+  "load": {
+    "snapshot": "4a5134b0c9c24015aa3d3ff3912691ac",
+    "q_sha": "3127b3b9b2ac55e05e8039ab606fe0e40e8d0169d9a52b2630d8360eae081caf",
+    "trials": [
+      {
+        "clients": 1,
+        "rps": 0.1978685,
+        "statuses": {
+          "answered": 19,
+          "insufficient_evidence": 1
+        },
+        "n": 20,
+        "errors": 0,
+        "over20": 0,
+        "calls": 20,
+        "cost_usd": "0.019780875",
+        "max_usd": "0.001707075",
+        "p50_p95_max_s": [
+          4.260479,
+          8.685824,
+          9.874172
+        ],
+        "stages_ms": {
+          "index_acquire_ms": [
+            0.6,
+            0.9,
+            0.9
+          ],
+          "filter_ms": [
+            1.1,
+            1.4,
+            1.5
+          ],
+          "search_ms": [
+            246.0,
+            289.0,
+            313.3
+          ],
+          "rerank_ms": [
+            1038.5,
+            1184.4,
+            1245.9
+          ],
+          "context_ms": [
+            1.2,
+            1.3,
+            1.3
+          ],
+          "generation_ms": [
+            2941.1,
+            7286.0,
+            8477.2
+          ]
+        },
+        "marks_hits": 20
+      },
+      {
+        "clients": 2,
+        "rps": 0.3835191,
+        "statuses": {
+          "answered": 19,
+          "insufficient_evidence": 1
+        },
+        "n": 20,
+        "errors": 0,
+        "over20": 0,
+        "calls": 20,
+        "cost_usd": "0.013710450",
+        "max_usd": "0.001395375",
+        "p50_p95_max_s": [
+          4.56046,
+          8.335778,
+          10.504703
+        ],
+        "stages_ms": {
+          "index_acquire_ms": [
+            0.7,
+            14.1,
+            229.2
+          ],
+          "filter_ms": [
+            1.2,
+            14.3,
+            229.4
+          ],
+          "search_ms": [
+            278.8,
+            711.0,
+            868.3
+          ],
+          "rerank_ms": [
+            1085.5,
+            1391.0,
+            1405.9
+          ],
+          "context_ms": [
+            1.2,
+            2.1,
+            2.5
+          ],
+          "generation_ms": [
+            2766.3,
+            7130.0,
+            8295.7
+          ]
+        },
+        "marks_hits": 20
+      },
+      {
+        "clients": 4,
+        "rps": 0.6239168,
+        "statuses": {
+          "answered": 19,
+          "insufficient_evidence": 1
+        },
+        "n": 20,
+        "errors": 0,
+        "over20": 0,
+        "calls": 20,
+        "cost_usd": "0.013599825",
+        "max_usd": "0.001237125",
+        "p50_p95_max_s": [
+          5.125956,
+          11.22931,
+          12.949544
+        ],
+        "stages_ms": {
+          "index_acquire_ms": [
+            0.7,
+            899.1,
+            1304.2
+          ],
+          "filter_ms": [
+            1.1,
+            899.3,
+            1304.3
+          ],
+          "search_ms": [
+            404.1,
+            912.1,
+            946.8
+          ],
+          "rerank_ms": [
+            1099.5,
+            2091.4,
+            2233.0
+          ],
+          "context_ms": [
+            1.2,
+            1.4,
+            1.5
+          ],
+          "generation_ms": [
+            3317.1,
+            7654.7,
+            9543.0
+          ]
+        },
+        "marks_hits": 20
+      },
+      {
+        "clients": 1,
+        "rps": 0.2010352,
+        "statuses": {
+          "answered": 19,
+          "insufficient_evidence": 1
+        },
+        "n": 20,
+        "errors": 0,
+        "over20": 0,
+        "calls": 20,
+        "cost_usd": "0.014181075",
+        "max_usd": "0.0013716",
+        "p50_p95_max_s": [
+          4.388571,
+          8.52862,
+          11.557551
+        ],
+        "stages_ms": {
+          "index_acquire_ms": [
+            0.2,
+            0.6,
+            0.8
+          ],
+          "filter_ms": [
+            0.5,
+            1.1,
+            1.2
+          ],
+          "search_ms": [
+            243.2,
+            323.9,
+            420.5
+          ],
+          "rerank_ms": [
+            1059.1,
+            1318.2,
+            1344.3
+          ],
+          "context_ms": [
+            1.2,
+            1.4,
+            1.4
+          ],
+          "generation_ms": [
+            3146.7,
+            7130.4,
+            9997.9
+          ]
+        },
+        "marks_hits": 20
+      }
+    ],
+    "one_client": {
+      "n": 40,
+      "errors": 0,
+      "over20": 0,
+      "calls": 40,
+      "cost_usd": "0.033961950",
+      "max_usd": "0.001707075",
+      "p50_p95_max_s": [
+        4.388571,
+        8.685824,
+        11.557551
+      ],
+      "stages_ms": {
+        "index_acquire_ms": [
+          0.4,
+          0.9,
+          0.9
+        ],
+        "filter_ms": [
+          0.8,
+          1.4,
+          1.5
+        ],
+        "search_ms": [
+          244.1,
+          313.3,
+          420.5
+        ],
+        "rerank_ms": [
+          1046.5,
+          1245.9,
+          1344.3
+        ],
+        "context_ms": [
+          1.2,
+          1.4,
+          1.4
+        ],
+        "generation_ms": [
+          3043.4,
+          7286.0,
+          9997.9
+        ]
+      },
+      "marks_hits": 40
+    },
+    "all": {
+      "n": 80,
+      "errors": 0,
+      "over20": 0,
+      "calls": 80,
+      "cost_usd": "0.061272225",
+      "max_usd": "0.001707075",
+      "p50_p95_max_s": [
+        4.578849,
+        9.874172,
+        12.949544
+      ],
+      "stages_ms": {
+        "index_acquire_ms": [
+          0.5,
+          229.2,
+          1304.2
+        ],
+        "filter_ms": [
+          0.9,
+          229.4,
+          1304.3
+        ],
+        "search_ms": [
+          256.9,
+          696.9,
+          946.8
+        ],
+        "rerank_ms": [
+          1067.5,
+          1503.0,
+          2233.0
+        ],
+        "context_ms": [
+          1.2,
+          1.5,
+          2.5
+        ],
+        "generation_ms": [
+          3146.7,
+          7654.7,
+          9997.9
+        ]
+      },
+      "marks_hits": 80
+    },
+    "including_warmup": {
+      "n": 81,
+      "errors": 0,
+      "over20": 0,
+      "calls": 81,
+      "cost_usd": "0.062580525",
+      "max_usd": "0.001707075",
+      "p50_p95_max_s": [
+        4.671218,
+        9.874172,
+        12.949544
+      ],
+      "stages_ms": {
+        "index_acquire_ms": [
+          0.5,
+          229.2,
+          1304.2
+        ],
+        "filter_ms": [
+          0.9,
+          229.4,
+          1304.3
+        ],
+        "search_ms": [
+          256.9,
+          696.9,
+          946.8
+        ],
+        "rerank_ms": [
+          1067.5,
+          1503.0,
+          2233.0
+        ],
+        "context_ms": [
+          1.2,
+          1.5,
+          2.5
+        ],
+        "generation_ms": [
+          3201.2,
+          7654.7,
+          9997.9
+        ]
+      },
+      "marks_hits": 80
+    },
+    "health_s": 223.1,
+    "warmup_s": 6.864641791966278,
+    "warmup_usd": 0.0013083
+  },
+  "total_usd": "0.117561150",
+  "api_code_sha256": {
+    "api.py": "67f8a6e159c654e860d142300a577936c32f3ced6f48863153f019110f83a1da",
+    "llm.py": "d24cb776edfc3d4f8e0ecff825deaa6039b70fc2b1d6675608cb5a6dd1864cdb",
+    "rag.py": "ab93b8f7fb6196c86290db37038af3a703c91ebd6eeed25416baa5c6fe0144ca",
+    "retrieval.py": "08925555a6cc271408d58b671b492814232b475f22d408a6c40b3e30d70861a0",
+    "prompts/answer.md": "a0faf081e40a89826bcc13b3f36a81c86776bab13191ce5f0753e4af5241a066"
+  },
+  "network": {
+    "n": 48,
+    "method": "Compact JSON, UTF-8 bytes before transport, nearest-rank p95",
+    "request_p95": 34394,
+    "response_p95": 1702,
+    "prompt_tokens_p95": 6669
+  },
+  "offline_replay": {
+    "questions": 50,
+    "calls": 48,
+    "skipped": 2,
+    "same_candidates": 48,
+    "same_ranking": 48,
+    "same_input": 48,
+    "same_response": 50,
+    "sqlite_connections": 1,
+    "index_acquire_ms": {
+      "50": 0.3,
+      "95": 2.9,
+      "100": 10.5
+    },
+    "offline_with_stub_s": {
+      "50": 1.9693,
+      "95": 6.0659,
+      "100": 6.8453
+    },
+    "openrouter_calls": 0
+  }
+}

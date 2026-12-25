@@ -13,11 +13,13 @@ from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from importlib.resources import files
 from pathlib import Path
+from threading import Lock
 from time import monotonic
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import uuid4
 
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     ConfigDict,
@@ -27,24 +29,38 @@ from pydantic import (
     model_validator,
 )
 
-from .llm import DEFAULT_MODEL, MAX_OUTPUT_TOKENS, ChatClient, LLMError, load_settings
+from .llm import (
+    DEFAULT_BASE_URL,
+    DEFAULT_MODEL,
+    MAX_OUTPUT_TOKENS,
+    ChatClient,
+    Draft,
+    LLMError,
+    load_settings,
+)
 from .retrieval import (
     AVAILABILITY_POLICY,
     EMBEDDERS,
     INDEX,
     check_vectors,
-    coverage,
+    corpus_coverage,
     eligible_hits,
+    file_signature,
+    needs_frozen_rebuild,
     open_index,
     search,
     snapshot,
     source_coverage,
+    time_filter,
 )
 
 LOGGER = logging.getLogger(__name__)
 LATEST = re.compile(
     r"\b(?:сегодня|вчера|сейчас|актуальн\w*|свеж\w*|последн\w* (?:новост\w*|данн\w*|сводк\w*))\b",
     re.IGNORECASE,
+)
+LAST_DAY = re.compile(
+    r"\b(?:за|последние|минувшие|прошедшие)\s+(?:сутки|24\s*(?:часа|ч))\b(?!\s+до\b)", re.I
 )
 CURRENT_FX_QUOTE = re.compile(
     r"(?:какой (?:сейчас )?курс (?:доллара|евро|юаня)(?: к рублю)?"
@@ -60,6 +76,7 @@ HISTORICAL_PERIOD = re.compile(
     re.I,
 )
 LINK = re.compile(r"(?:\b(?:https?://|www\.|t\.me/)|\]\()", re.I)
+CHANNEL = re.compile(r"(?<![\w@])@([a-zA-Z][a-zA-Z0-9_]{0,31})\b")
 CONTACT = re.compile(
     r"[\w.+-]+@[\w.-]+\.[A-Za-zА-Яа-я]{2,}|"
     r"(?<!\w)\+\d{1,3}[ \t-]*(?:\(\d{2,4}\)|\d{2,4})(?:[ \t-]*\d){6,10}(?!\d)",
@@ -73,10 +90,21 @@ MAX_LAG = timedelta(hours=24)
 RECENT_WINDOW = timedelta(days=30)
 
 
+def check_utc_range(value: datetime) -> datetime:
+    try:
+        value.astimezone(UTC)
+    except OverflowError:
+        raise ValueError("Дата выходит за допустимые границы при переводе в UTC.") from None
+    return value
+
+
+Timestamp = Annotated[AwareDatetime, AfterValidator(check_utc_range)]
+
+
 class Period(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    start: AwareDatetime = Field(alias="from")
-    end: AwareDatetime = Field(alias="to")
+    start: Timestamp = Field(alias="from")
+    end: Timestamp = Field(alias="to")
     kind: Literal["publication", "event"]
 
     @model_validator(mode="after")
@@ -89,7 +117,7 @@ class Period(BaseModel):
 class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     question: str = Field(min_length=1, max_length=2000)
-    as_of: AwareDatetime | None = None
+    as_of: Timestamp | None = None
     period: Period | None = None
 
     @model_validator(mode="after")
@@ -107,19 +135,6 @@ class RAGError(Exception):
     def __init__(self, status_code, message):
         super().__init__(message)
         self.status_code = status_code
-
-
-class Claim(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
-    text: str = Field(min_length=1, max_length=1500)
-    evidence_ids: list[str] = Field(min_length=1, max_length=8)
-
-
-class Draft(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
-    status: Literal["answered", "needs_clarification", "insufficient_evidence"]
-    claims: list[Claim] = Field(max_length=12)
-    message: str | None = Field(max_length=1000)
 
 
 def unique_keys(pairs):
@@ -230,10 +245,20 @@ def cross_encoder(name="qwen3-0.6b"):
         return CrossEncoder(model, **options)
 
 
+_rerank_lock = Lock()
+
+
 def rerank(question, hits, name):
-    scores = cross_encoder(name).predict(
-        [(question, hit["text"]) for hit in hits], show_progress_bar=False
-    )
+    model = cross_encoder(name)
+    options = {}
+    if name == "bge-m3" and str(model.device).startswith("mps"):
+        # Bound peak memory and the number of sequence lengths compiled by Metal.
+        options = {"batch_size": 8, "processing_kwargs": {"text": {"pad_to_multiple_of": 64}}}
+    # The cached cross-encoder shares a mutable tokenizer and one device.
+    with _rerank_lock:
+        scores = model.predict(
+            [(question, hit["text"]) for hit in hits], show_progress_bar=False, **options
+        )
     try:
         scores = [float(score) for score in scores]
     except (TypeError, ValueError, OverflowError) as error:
@@ -298,19 +323,37 @@ class RAG:
         if not self.prompt.strip():
             raise ValueError("Промпт не может быть пустым.")
         self.prompt_sha256 = hashlib.sha256(self.prompt.encode()).hexdigest()
+        self._archive_marks = (None, None)
+        self._reader_lock = None
+        self._reader = None
+        self._reader_key = None
 
     @classmethod
-    def from_env(cls):
+    def from_env(cls, *, mode=None):
         load_settings()
-        reranker = os.getenv("NEWS_RAG_RERANKER", "off")
+        mode = mode or os.getenv("NEWS_RAG_RETRIEVAL", "hybrid")
+        base_url = os.getenv("NEWS_RAG_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
+        pilot = mode == "hybrid" and base_url.removesuffix("/chat/completions") == DEFAULT_BASE_URL
+        reranker = os.getenv("NEWS_RAG_RERANKER", "bge-m3" if pilot else "off")
         if reranker not in {"off", *RERANKERS}:
             raise ValueError("NEWS_RAG_RERANKER: используйте off, qwen3-0.6b или bge-m3.")
+        local = base_url.startswith("http://127.0.0.1:")
+        model = os.getenv("NEWS_RAG_MODEL", DEFAULT_MODEL)
+        provider = os.getenv("NEWS_RAG_PROVIDER", "deepinfra/fp8").strip()
+        cap = None
+        if pilot and model == DEFAULT_MODEL and provider == "deepinfra/fp8":
+            cap = {"prompt": 0.15, "completion": 1.875, "request": 0}
         return cls(
             Path(os.getenv("NEWS_RAG_INDEX", str(INDEX))),
-            mode=os.getenv("NEWS_RAG_RETRIEVAL", "hybrid"),
+            prompt=files("news_rag").joinpath("prompts/local.md").read_text(encoding="utf-8")
+            if local
+            else None,
+            mode=mode,
             embedder=os.getenv("NEWS_RAG_EMBEDDER", "bge-m3"),
-            model=os.getenv("NEWS_RAG_MODEL", DEFAULT_MODEL),
+            model=model,
+            generator=ChatClient(model, max_price=cap),
             timeout=float(os.getenv("NEWS_RAG_TIMEOUT", "30")),
+            context_size=int(os.getenv("NEWS_RAG_CONTEXT_SIZE", "12" if pilot else "8")),
             reranker={"off": None, "bge-m3": rerank_bge, "qwen3-0.6b": rerank_qwen}[reranker],
             max_lag_hours=float(os.getenv("NEWS_RAG_MAX_LAG_HOURS", "24")),
             recent_window_days=float(os.getenv("NEWS_RAG_RECENT_WINDOW_DAYS", "30")),
@@ -322,36 +365,44 @@ class RAG:
         index = self.index.resolve()
         if not self.health()["index_ready"]:
             raise RuntimeError("Индекс не готов к прогреву.")
-        probe = "Экспорт зерна"
-        with closing(open_index(index)) as db:
-            hits = search(
-                db,
-                probe,
-                mode=self.mode,
-                top=1,
-                index=index,
-                embedder=self.embedder,
-                as_of=datetime.now(UTC),
+        probes = ["Экспорт зерна"]
+        if self.mode == "hybrid" and self.reranker is rerank_bge:
+            probes.append(
+                "Как изменился объём импорта за первое полугодие по сравнению с прошлым годом?"
             )
-        if self.mode != "bm25" and not hits:
-            raise RuntimeError("Не удалось прогреть векторный поиск на пустой выдаче.")
-        if self.reranker is not None:
-            self.reranker(probe, hits or [{"text": probe}])
+        with self._read(index) as db:
+            now = datetime.now(UTC)
+            source_coverage(db, now)
+            for probe in probes:
+                hits = search(
+                    db,
+                    probe,
+                    mode=self.mode,
+                    top=self.candidates if self.reranker else 1,
+                    index=index,
+                    embedder=self.embedder,
+                    as_of=now,
+                )
+                if self.mode != "bm25" and not hits:
+                    raise RuntimeError("Не удалось прогреть векторный поиск на пустой выдаче.")
+                if self.reranker is not None:
+                    self.reranker(probe, hits or [{"text": probe}])
         LOGGER.info("rag_warmup_ms %.1f", 1000 * (monotonic() - started))
 
     def health(self):
         try:
             index = self.index.resolve()
-            with closing(open_index(index)) as db:
+            with self._read(index) as db:
                 info = snapshot(db)
                 index_ready = (
                     info["format"] == 2
                     and info.get("source_freshness") == 1
                     and info.get("availability_policy") == AVAILABILITY_POLICY
+                    and not needs_frozen_rebuild(info)
                 )
                 if index_ready and self.mode != "bm25":
                     check_vectors(index, info, self.embedder)
-        except (OSError, sqlite3.Error, ValueError, KeyError, TypeError):
+        except (OSError, sqlite3.Error, ValueError, KeyError, TypeError, IndexError, ImportError):
             index_ready = False
         model_configured = bool(getattr(self.generator, "ready", True))
         return {
@@ -360,43 +411,54 @@ class RAG:
             "model_configured": model_configured,
         }
 
-    def ask(self, request):
-        response, trace = self.run(request)
-        LOGGER.info(
-            "rag_result %s",
-            json.dumps(
-                {
-                    "request_id": response["request_id"],
-                    "snapshot_id": response["snapshot_id"],
-                    "status": response["status"],
-                    "latency_ms": trace["latency_ms"],
-                    "model": self.model,
-                    "usage": trace.get("generation", {}).get("usage"),
-                }
-            ),
-        )
-        return response
+    def ask(self, request, *, metrics=None):
+        """Log technical fields only, including failures before or after generation."""
+        started = monotonic()
+        if metrics is None:
+            metrics = {}
+        metrics.update(status=500, model=self.model, generation_attempted=False)
+        try:
+            response, _ = self.run(request, _metrics=metrics)
+            metrics["status"] = response["status"]
+            return response
+        except RAGError as error:
+            metrics["status"] = error.status_code
+            if error.__cause__:
+                metrics["error_type"] = type(error.__cause__).__name__
+            raise
+        finally:
+            metrics["latency_ms"] = round(1000 * (monotonic() - started))
+            LOGGER.info("rag_result %s", json.dumps(metrics))
 
-    def run(self, request, *, candidate_ids=None, context_ids=None, snapshot_id=None):
+    def run(
+        self, request, *, candidate_ids=None, context_ids=None, snapshot_id=None, _metrics=None
+    ):
         """Offline runs can freeze candidates or the exact ordered context by chunk ID."""
         if candidate_ids is not None and context_ids is not None:
             raise ValueError("Зафиксируйте либо кандидатов, либо контекст.")
         start = monotonic()
         index = self.index.resolve()
         request_id = uuid4().hex
+        metrics = {} if _metrics is None else _metrics
+        metrics["request_id"] = request_id
         as_of = (request.as_of or datetime.now(UTC)).astimezone(UTC)
         current_quote = request.period is None and bool(
             CURRENT_FX_QUOTE.fullmatch(request.question)
         )
+        last_day = request.period is None and bool(LAST_DAY.search(request.question))
         latest = request.freshness == "latest" or (
             request.freshness != "off"
             and request.period is None
             and (
                 (request.as_of is None and not HISTORICAL_PERIOD.search(request.question))
                 or current_quote
+                or last_day
                 or bool(LATEST.search(request.question))
             )
         )
+        window = self.recent_window
+        if latest and last_day:
+            window = min(window, timedelta(days=1))
         trace = {
             "request_id": request_id,
             "request": request.model_dump(mode="json", by_alias=True),
@@ -422,6 +484,14 @@ class RAG:
             else None,
         }
 
+        stage_start = start
+
+        def checkpoint(stage):
+            nonlocal stage_start
+            now = monotonic()
+            metrics[f"{stage}_ms"] = round((now - stage_start) * 1000, 1)
+            stage_start = now
+
         def remaining():
             seconds = self.timeout - (monotonic() - start)
             if seconds <= 0:
@@ -443,7 +513,9 @@ class RAG:
             return done({"status": status, "answer": message, "claims": [], "sources": []})
 
         with self._index(index) as db:
+            metrics["index_acquire_ms"] = round((self.timeout - remaining()) * 1000, 1)
             info = snapshot(db)
+            metrics["snapshot_id"] = info["id"]
             if snapshot_id is not None and info["id"] != snapshot_id:
                 raise ValueError("ID индекса не совпадает со снимком эксперимента.")
             if info.get("format") != 2:
@@ -453,18 +525,36 @@ class RAG:
                     503,
                     "Пересоберите индекс с временной политикой first-version-by-publication-v2.",
                 )
+            if needs_frozen_rebuild(info):
+                raise RAGError(503, "Пересоберите замороженный индекс для учёта удалений.")
             if info.get("source_freshness") != 1:
                 raise RAGError(503, "Пересоберите индекс для контроля свежести по источникам.")
             if info.get("build_as_of") and as_of < datetime.fromisoformat(info["build_as_of"]):
                 raise RAGError(422, "as_of раньше границы, на которую собран индекс.")
-            marks = source_coverage(db, as_of)
+            # Archive questions often share a cutoff. Publish one immutable entry
+            # atomically and decorate only request-local copies with freshness flags.
+            key = (info["id"], as_of)
+            previous, cached = self._archive_marks
+            if request.as_of is None:
+                marks = source_coverage(db, as_of)
+            else:
+                if key != previous:
+                    cached = source_coverage(db, as_of)
+                    self._archive_marks = (key, cached)
+                marks = {source: row.copy() for source, row in cached.items()}
+                metrics["marks_cache_hit"] = key == previous
             fresh_sources = []
+            metrics["telegram_lag_s"] = {}
             for source, row in marks.items():
-                row["stale"] = not row["observed_at"] or (
-                    as_of - datetime.fromisoformat(row["observed_at"]) > self.max_lag
-                )
+                observed = row["observed_at"]
+                lag = as_of - datetime.fromisoformat(observed) if observed else None
+                if row["corpus"] == "telegram":
+                    metrics["telegram_lag_s"][source] = (
+                        round(lag.total_seconds()) if lag is not None else None
+                    )
+                row["stale"] = lag is None or lag > self.max_lag
                 row["recent_publications"] = bool(row["published_at"]) and (
-                    as_of - datetime.fromisoformat(row["published_at"]) <= self.recent_window
+                    as_of - datetime.fromisoformat(row["published_at"]) <= window
                 )
                 if not row["stale"] and row["recent_publications"]:
                     fresh_sources.append(source)
@@ -472,19 +562,43 @@ class RAG:
             freshness = {
                 "mode": "latest" if latest else "archive",
                 "sources": marks,
-                "corpora": coverage(db, as_of),
+                "corpora": corpus_coverage(info["corpora"], marks),
                 "excluded_sources": [source for source in marks if source not in fresh_sources]
                 if latest
                 else [],
                 "stale": stale,
-                "window_days": self.recent_window.total_seconds() / 86400 if latest else None,
+                "window_days": window.total_seconds() / 86400 if latest else None,
                 "max_lag_hours": self.max_lag.total_seconds() / 3600,
                 "limitations": [
-                    "Первый сохранённый текст считается доступным с публикации.",
+                    "Первый сохранённый текст считается доступным с публикации, "
+                    "но не раньше последней известной правки этой версии.",
                     "Время публикации Trade может быть известно только с точностью до дня.",
                 ],
             }
             trace["snapshot"] = info
+            sources = fresh_sources if latest else None
+            handles = set(CHANNEL.findall(request.question.lower()))
+            if handles and request.freshness is True:
+                selected = set()
+                predicate, params = time_filter(info, as_of, None, None, "telegram")
+                for name in sorted(handles):
+                    rows = db.execute(
+                        "SELECT DISTINCT d.source FROM documents d WHERE lower(d.url) GLOB ? "
+                        f"AND {predicate}",
+                        (f"https://t.me/{name}/*", *params),
+                    ).fetchall()
+                    if len(rows) != 1:
+                        return stop(
+                            "needs_clarification",
+                            f"Канал @{name} недоступен в этом срезе. "
+                            "Искать по всем доступным источникам?",
+                        )
+                    selected.add(rows[0][0])
+                if latest and not selected.issubset(fresh_sources):
+                    return stop(
+                        "insufficient_evidence", "Нет свежих данных по запрошенным каналам."
+                    )
+                sources = sorted(selected)
             if request.period and request.period.kind == "event":
                 return stop(
                     "needs_clarification",
@@ -506,19 +620,20 @@ class RAG:
                 )
             start_date = request.period.start if request.period else None
             end_date = request.period.end if request.period else None
-            if latest:
-                start_date = max(
-                    start_date or as_of - self.recent_window, as_of - self.recent_window
-                )
+            window_start = as_of - window if latest else None
+            if window_start and (start_date is None or start_date < window_start):
+                start_date = window_start
             if start_date and end_date and start_date >= end_date:
                 return stop("insufficient_evidence", "Период не пересекается с окном свежести.")
             filters = dict(
                 as_of=as_of,
                 publication_from=start_date,
                 publication_to=end_date,
-                forwarded_from=as_of - self.recent_window if latest else None,
-                sources=fresh_sources if latest else None,
+                forwarded_from=window_start,
+                sources=sources,
             )
+            checkpoint("filter")
+            remaining()
             fixed = candidate_ids if context_ids is None else context_ids
             if fixed is None:
                 try:
@@ -546,6 +661,7 @@ class RAG:
                         "В фиксированном списке есть недопустимый для запроса фрагмент."
                     )
 
+        checkpoint("search")
         trace["candidates"] = [
             {"chunk_id": hit["chunk_id"], "score": hit.get("score")} for hit in hits
         ]
@@ -555,14 +671,22 @@ class RAG:
             if self.reranker:
                 remaining()
                 try:
-                    reranked = self.reranker(request.question, hits)
-                except (ImportError, OSError, RuntimeError) as error:
+                    by_id = {hit["chunk_id"]: hit for hit in hits}
+                    order = [hit["chunk_id"] for hit in self.reranker(request.question, hits)]
+                    if len(order) != len(hits) or set(order) != by_id.keys():
+                        raise ValueError("Реранкер должен вернуть перестановку кандидатов.")
+                    hits = [by_id[key] for key in order]
+                except (
+                    ImportError,
+                    OSError,
+                    RuntimeError,
+                    TypeError,
+                    ValueError,
+                    KeyError,
+                ) as error:
                     raise RAGError(503, "Реранкер недоступен.") from error
-                by_id = {hit["chunk_id"]: hit for hit in hits}
-                order = [hit["chunk_id"] for hit in reranked]
-                if len(order) != len(hits) or set(order) != by_id.keys():
-                    raise ValueError("Реранкер должен вернуть перестановку кандидатов.")
-                hits = [by_id[key] for key in order]
+                finally:
+                    checkpoint("rerank")
             if request.freshness is True or (latest and request.freshness is not False):
                 hits = freshness_order(hits, as_of)
 
@@ -588,23 +712,89 @@ class RAG:
                 for row in context.values()
             ],
         }
+        checkpoint("context")
         trace["generator_input"] = {"system": self.prompt, "payload": payload}
         try:
-            raw, generation = self.generator.complete(self.prompt, payload, remaining())
+            budget = remaining()
+            if not getattr(self.generator, "ready", True):
+                raise RAGError(503, "Генератор не настроен.")
+            metrics["generation_attempted"] = True
+            try:
+                raw, generation = self.generator.complete(self.prompt, payload, budget)
+            finally:
+                checkpoint("generation")
             trace["generation"] = generation
+            for key in ("response_model", "provider"):
+                if isinstance(generation.get(key), str):
+                    metrics[key] = generation[key]
+            usage = generation.get("usage")
+            if isinstance(usage, dict):
+                metrics["usage"] = {
+                    key: usage[key]
+                    for key in ("prompt_tokens", "completion_tokens", "total_tokens", "cost")
+                    if isinstance(usage.get(key), (int, float))
+                }
             result = validate_answer(raw, context)
         except LLMError as error:
+            metrics["error_type"] = type(error).__name__
             raise RAGError(error.status_code, str(error)) from None
-        except (ValidationError, ValueError, TypeError):
+        except (ValidationError, ValueError, TypeError) as error:
+            metrics["error_type"] = type(error).__name__
             raise RAGError(
                 503, "Модель вернула невалидный ответ или ссылки на чужие фрагменты."
             ) from None
         return done(result)
 
     @contextmanager
+    def serving_index(self):
+        """Own one read-only SQLite connection for the HTTP worker's lifespan."""
+        self._reader_lock = Lock()
+        try:
+            yield
+        finally:
+            with self._reader_lock:
+                self._close_reader()
+            self._reader_lock = None
+
+    def _close_reader(self):
+        if self._reader is not None:
+            self._reader.close()
+            self._reader = self._reader_key = None
+
+    @contextmanager
+    def _read(self, index):
+        lock = self._reader_lock
+        if lock is None:
+            with closing(open_index(index)) as db:
+                yield db
+            return
+        # A request pins a resolved immutable snapshot. Release before reranking
+        # and generation, so a slow provider never holds the database lock.
+        with lock:
+            key = (index, file_signature(index))
+            if key != self._reader_key:
+                self._close_reader()
+                self._reader = open_index(index, shared=True)
+                self._reader_key = key
+            try:
+                yield self._reader
+            except sqlite3.Error:
+                self._close_reader()
+                raise
+
+    @contextmanager
     def _index(self, index=None):
         try:
-            with closing(open_index(index or self.index)) as db:
+            with self._read(index or self.index) as db:
                 yield db
-        except (OSError, sqlite3.Error, ImportError, RuntimeError) as error:
+        except (
+            OSError,
+            sqlite3.Error,
+            ImportError,
+            RuntimeError,
+            json.JSONDecodeError,
+            TypeError,
+            IndexError,
+            KeyError,
+        ) as error:
             raise RAGError(503, "Индекс или обязательный компонент поиска недоступен.") from error

@@ -166,7 +166,28 @@ class ExportTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(updates[0]["source"], "tg:1234567890")
         self.assertEqual(updates[0]["corpus"], "telegram")
-        self.assertGreaterEqual(datetime.fromisoformat(updates[0]["observed_at"]), NOW)
+        self.assertEqual(datetime.fromisoformat(updates[0]["observed_at"]), args.until)
+
+    async def test_report_write_error_does_not_publish_jsonl(self):
+        client = SimpleNamespace(
+            start=AsyncMock(),
+            get_me=AsyncMock(return_value=SimpleNamespace(bot=False)),
+            disconnect=AsyncMock(),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            args = argparse.Namespace(
+                session=Path(directory) / "session", output=Path(directory) / "news.jsonl"
+            )
+            previous = args.output.with_suffix(".sources.json")
+            previous.write_text("original")
+            with (
+                patch.object(exporter, "TelegramClient", return_value=client),
+                patch.object(exporter, "export", new_callable=AsyncMock, return_value=0),
+                self.assertRaises(FileExistsError),
+            ):
+                await exporter.run(args, 123, "test")
+            self.assertFalse(args.output.exists())
+            self.assertEqual(previous.read_text(), "original")
 
     async def test_failed_export_retains_partial_and_disconnects(self):
         client = SimpleNamespace(
