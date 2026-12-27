@@ -16,6 +16,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from statistics import mean
 
+from news_rag.retrieval import AVAILABILITY_POLICY, needs_frozen_rebuild
+
 try:
     from .compare_retrieval_dev import KNOWN_POLICIES, dev_expectations, require_dev, validate_facts
     from .prepare_benchmark import cover_quote, file_hash
@@ -140,8 +142,12 @@ class Sources:
             and info["id"] == snapshot_id,
             "Wrong source snapshot or availability policy",
         )
+        if info["availability_policy"] == AVAILABILITY_POLICY and needs_frozen_rebuild(info):
+            raise ValueError("Rebuild the frozen snapshot to preserve observed deletions")
         self.snapshot_id = snapshot_id
         self.policy = info["availability_policy"]
+        self.edited_at_guard = info.get("edited_at_guard") == 1
+        self.build_cutoff = stamp(info["build_as_of"]) if info.get("build_as_of") else None
 
     def get(self, evidence_id, cutoff):
         match = EVIDENCE_ID.fullmatch(evidence_id) if isinstance(evidence_id, str) else None
@@ -163,14 +169,20 @@ class Sources:
             "ORDER BY observed_at IS NULL, observed_at, version_id LIMIT 1",
             (row["id"],),
         ).fetchone()[0]
+        available = stamp(row["available_at"]) if row["available_at"] else None
+        known = None
         if (
-            self.policy == "first-version-by-publication-v2"
+            self.policy == AVAILABILITY_POLICY
             and row["version_id"] == first
             and row["searchable"]
             and row["published_at"]
         ):
             known = stamp(row["published_at"])
-        else:
+            if self.edited_at_guard and row["edited_at"]:
+                known = max(known, stamp(row["edited_at"]))
+        # A frozen snapshot keeps only the last version. If it is a revision,
+        # its availability must exactly match the observation-based rule.
+        if known is None or (self.build_cutoff and available != known):
             known = (
                 max(
                     (
@@ -183,21 +195,23 @@ class Sources:
                 if row["observed_at"]
                 else None
             )
-        if known is None or not row["available_at"]:
+        if known is None or available is None:
             issues.append("unknown_observation_or_availability")
-        else:
-            if stamp(row["available_at"]) != known:
-                issues.append("source_availability_contract_mismatch")
-            if known > stamp(cutoff):
-                issues.append("future_source")
+        elif available != known:
+            issues.append("source_availability_contract_mismatch")
+        # Old v2 snapshots stored publication even for edited texts. Audit the
+        # original edit timestamp independently of the stored availability.
+        limit = stamp(cutoff)
+        if self.build_cutoff:
+            limit = min(limit, self.build_cutoff)
+        if (known and known > limit) or (row["edited_at"] and stamp(row["edited_at"]) > limit):
+            issues.append("future_source")
+        bound = limit.astimezone(UTC).isoformat(timespec="microseconds")
         newer = self.db.execute(
             "SELECT 1 FROM documents WHERE id=? AND observed_at>COALESCE(?, '') "
-            "AND available_at<=? LIMIT 1",
-            (
-                row["id"],
-                row["observed_at"],
-                stamp(cutoff).astimezone(UTC).isoformat(timespec="microseconds"),
-            ),
+            "AND observed_at<=? AND (deleted=1 OR "
+            "(available_at<=? AND (edited_at IS NULL OR edited_at<=?))) LIMIT 1",
+            (row["id"], row["observed_at"], bound, bound, bound),
         ).fetchone()
         if newer:
             issues.append("superseded_source_version")
@@ -394,7 +408,7 @@ def evaluate_record(row, record, sources, review=None):
                 if (
                     not isinstance(ids, list)
                     or not ids
-                    or len(ids) > 8
+                    or len(ids) > 20  # Same hard limit as llm.Claim. Check actual IDs below.
                     or any(not isinstance(e, str) for e in ids)
                 ):
                     issue("invalid_citation_list", claim_id=f"c{i}")

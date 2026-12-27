@@ -19,8 +19,9 @@ class StubRAG:
     def health(self):
         return {"ready": self.ready}
 
-    def ask(self, request):
+    def ask(self, request, *, metrics):
         self.requests += 1
+        metrics.update(request_id="stub", generation_attempted=True)
         self.last_request = request
         if self.error:
             raise self.error
@@ -53,8 +54,30 @@ class APITests(unittest.TestCase):
                 self.assertEqual(response.json(), {"status": status, "answer": "Что известно?"})
 
     def test_invalid_request_is_rejected_before_rag(self):
-        response = self.client.post("/ask", json={"question": " "})
-        self.assertEqual(response.status_code, 422)
+        for payload in [
+            {"question": " "},
+            {"question": "Новости", "as_of": "2026-01-01T10:00:00"},
+            {"question": "Новости", "as_of": "2099-01-01T10:00:00Z"},
+            {"question": "Новости", "as_of": "0001-01-01T00:00:00+01:00"},
+            {
+                "question": "Новости",
+                "period": {
+                    "kind": "publication",
+                    "from": "2026-01-01T00:00:00Z",
+                    "to": "9999-12-31T23:59:59-01:00",
+                },
+            },
+            {
+                "question": "Новости",
+                "period": {
+                    "kind": "publication",
+                    "from": "2026-01-02T00:00:00Z",
+                    "to": "2026-01-01T00:00:00Z",
+                },
+            },
+        ]:
+            with self.subTest(payload=payload):
+                self.assertEqual(self.client.post("/ask", json=payload).status_code, 422)
         self.assertEqual(self.rag.requests, 0)
 
     def test_freshness_is_automatic_and_not_a_request_field(self):

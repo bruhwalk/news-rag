@@ -1,0 +1,136 @@
+{
+  "before": {
+    "snapshot": "4a5134b0c9c24015aa3d3ff3912691ac",
+    "tg_ids": 89828,
+    "tg_versions": 89828,
+    "tg_searchable_ids": 89828,
+    "tg_chunks": 94031,
+    "total_chunks": 196635
+  },
+  "after": {
+    "snapshot": "f394a3d6bd994871bcea290c77e41851",
+    "tg_ids": 98721,
+    "tg_versions": 98723,
+    "tg_searchable_ids": 98720,
+    "tg_chunks": 103449,
+    "total_chunks": 206053
+  },
+  "update": {
+    "exports": 1,
+    "rows": 9937,
+    "unique_ids": 9937,
+    "new_ids": 8893,
+    "new_versions_of_old_ids": 2,
+    "changed_old_ids": 2,
+    "later_versions_of_new_ids": 0,
+    "unchanged_text_repeats": 1042,
+    "excluded_versions": 1,
+    "first_publication": "2026-11-04T00:00:10.000000+00:00",
+    "last_publication": "2026-12-13T18:03:01.000000+00:00",
+    "sources": 12,
+    "sources_under_24h": 12,
+    "first_watermark": "2026-12-13T18:24:09.732096+00:00",
+    "last_watermark": "2026-12-13T18:24:09.732096+00:00",
+    "measured_at": "2026-12-13T18:51:09.825137+00:00",
+    "max_lag_s": 1620.09
+  },
+  "vectors": {
+    "archived_bitwise_equal": 196635,
+    "added_vs_archive": 9418,
+    "reused_last_build": 196635,
+    "computed_last_build": 9418
+  },
+  "policy": "first-version-by-publication-v2",
+  "checks": [
+    "sqlite_integrity",
+    "fts_row_counts",
+    "old_documents_and_urls",
+    "input_sha256",
+    "source_ids_and_urls",
+    "version_replay",
+    "date_policy",
+    "watermarks",
+    "vectors_sha256",
+    "vectors_norm",
+    "old_chunks_and_vectors_bitwise"
+  ],
+  "ok": true,
+  "schedule": {
+    "mode": "single in-process timer, no persistent job",
+    "planned_at": "2026-12-13T21:22:00+03:00",
+    "started_at": "2026-12-13T21:22:00.000451+03:00",
+    "first_attempt": "export completed, MPS out of memory during embedding, no activation",
+    "recovery": "same export, grouped by length, MPS pad to 32, batch size 16",
+    "recovery_seconds": 513,
+    "replay": {
+      "mode": "same saved export, isolated destination, no network fetch from Telegram",
+      "planned_at": "2026-12-13T22:20:00+03:00",
+      "started_at": "2026-12-13T22:20:00.003004+03:00",
+      "finished_at": "2026-12-13T22:32:50.115255+03:00",
+      "exit_code": 0,
+      "elapsed_s": 770.112,
+      "snapshot": "b4a10d2e7e444f3b99efcbf6b40cea21",
+      "sqlite_quick_check": "ok",
+      "chunks": 206053,
+      "reused": 206053,
+      "vectors_identical": true,
+      "vectors_sha256": "6b63e919fb1056275149f7253cd191ba829e0e48683a78e5d37543aa62a3071c"
+    }
+  },
+  "http_checks": {
+    "cases": [
+      {
+        "probe": "base",
+        "request_id": "70ebf306625745ada5256eda4909bd0b",
+        "status": "insufficient_evidence",
+        "snapshot": "4a5134b0c9c24015aa3d3ff3912691ac",
+        "mode": "latest",
+        "fresh_telegram": 0
+      },
+      {
+        "probe": "current0",
+        "request_id": "1e2a5cf4db144b1a84d89d2e9bf45e63",
+        "status": "answered",
+        "snapshot": "f394a3d6bd994871bcea290c77e41851",
+        "mode": "latest",
+        "fresh_telegram": 12,
+        "check_value": "63",
+        "source": "https://t.me/prime1/192562"
+      },
+      {
+        "probe": "current1",
+        "request_id": "64633b6d8577474583b865cf53762b93",
+        "status": "answered",
+        "snapshot": "f394a3d6bd994871bcea290c77e41851",
+        "mode": "latest",
+        "fresh_telegram": 12,
+        "check_value": "60,8",
+        "source": "https://t.me/prime1/192560"
+      },
+      {
+        "probe": "current2",
+        "request_id": "8ec1c8a4038142c5ba5c0141bd4c63db",
+        "status": "answered",
+        "snapshot": "f394a3d6bd994871bcea290c77e41851",
+        "mode": "latest",
+        "fresh_telegram": 12,
+        "check_value": "16,74",
+        "source": "https://t.me/prime1/192551"
+      },
+      {
+        "probe": "rollback",
+        "request_id": "c548efdf370d4f80a1a455ae9a684aea",
+        "status": "insufficient_evidence",
+        "snapshot": "4a5134b0c9c24015aa3d3ff3912691ac",
+        "mode": "latest",
+        "fresh_telegram": 0
+      }
+    ],
+    "verified": "one expected value and URL for each answered request, no generation on stale archive",
+    "requests": 5,
+    "calls": 3,
+    "usd": "0.002223375",
+    "max_usd": "0.000878625",
+    "tokens": 8854
+  }
+}

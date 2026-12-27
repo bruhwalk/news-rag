@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="516" viewBox="0 0 1080 516" role="img" aria-labelledby="heading details">
+<title id="heading">Задержка POST /ask при разной нагрузке</title>
+<desc id="details">p95 всех попыток в секундах. Сравнение без переиндексации и с двумя последовательными сборками на хосте API. Штриховая линия отмечает цель 20 секунд.</desc>
+<rect width="1080" height="516" fill="#FFFFFF"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="32" y="43" text-anchor="start" font-size="29" fill="#162F47" font-weight="700">Задержка полного ответа, p95</text>
+<text x="1048" y="42" text-anchor="end" font-size="17" fill="#465E71" font-weight="400">Hybrid + BGE  /  Qwen через OpenRouter</text>
+<rect x="32" y="69" width="18.00" height="14" rx="3" fill="#18598E"/>
+<text x="60" y="82" text-anchor="start" font-size="18" fill="#162F47" font-weight="400">Без сборки · 500 запросов</text>
+<rect x="324" y="69" width="18.00" height="14" rx="3" fill="#AF511A"/>
+<text x="352" y="82" text-anchor="start" font-size="18" fill="#162F47" font-weight="400">Со сборкой на хосте API · 100 запросов</text>
+<text x="1048" y="82" text-anchor="end" font-size="18" fill="#AD2839" font-weight="700">Цель ≤ 20 с</text>
+<text x="32" y="124" text-anchor="start" font-size="16" fill="#465E71" font-weight="600">Клиенты</text>
+<text x="926" y="124" text-anchor="middle" font-size="16" fill="#465E71" font-weight="600">&gt; 20 с</text>
+<text x="1013" y="124" text-anchor="middle" font-size="16" fill="#465E71" font-weight="600">Ошибки</text>
+<text x="176" y="124" text-anchor="middle" font-size="16" fill="#465E71" font-weight="400">0 с</text>
+<path d="M176 136 L176 414" stroke="#DAE3EA" />
+<text x="306" y="124" text-anchor="middle" font-size="16" fill="#465E71" font-weight="400">5 с</text>
+<path d="M306 136 L306 414" stroke="#DAE3EA" />
+<text x="436" y="124" text-anchor="middle" font-size="16" fill="#465E71" font-weight="400">10 с</text>
+<path d="M436 136 L436 414" stroke="#DAE3EA" />
+<text x="566" y="124" text-anchor="middle" font-size="16" fill="#465E71" font-weight="400">15 с</text>
+<path d="M566 136 L566 414" stroke="#DAE3EA" />
+<text x="696" y="124" text-anchor="middle" font-size="16" fill="#AD2839" font-weight="600">20 с</text>
+<text x="826" y="124" text-anchor="middle" font-size="16" fill="#465E71" font-weight="400">25 с</text>
+<path d="M826 136 L826 414" stroke="#DAE3EA" />
+<text x="66" y="188" text-anchor="middle" font-size="26" fill="#162F47" font-weight="700">1</text>
+<rect x="176" y="154" width="280.97" height="20" rx="3" fill="#18598E"/>
+<text x="469" y="170" text-anchor="start" font-size="18" fill="#18598E" font-weight="700">10,81 с</text>
+<text x="926" y="170" text-anchor="middle" font-size="18" fill="#162F47" font-weight="600">4</text>
+<text x="1013" y="170" text-anchor="middle" font-size="18" fill="#162F47" font-weight="600">2</text>
+<rect x="176" y="186" width="277.07" height="20" rx="3" fill="#AF511A"/>
+<text x="465" y="202" text-anchor="start" font-size="18" fill="#AF511A" font-weight="700">10,66 с</text>
+<text x="926" y="202" text-anchor="middle" font-size="18" fill="#162F47" font-weight="600">0</text>
+<text x="1013" y="202" text-anchor="middle" font-size="18" fill="#162F47" font-weight="600">0</text>
+<path d="M32 227 L1048 227" stroke="#DAE3EA" />
+<text x="66" y="282" text-anchor="middle" font-size="26" fill="#162F47" font-weight="700">2</text>
+<rect x="176" y="248" width="248.81" height="20" rx="3" fill="#18598E"/>
+<text x="437" y="264" text-anchor="start" font-size="18" fill="#18598E" font-weight="700">9,57 с</text>
+<text x="926" y="264" text-anchor="middle" font-size="18" fill="#162F47" font-weight="600">1</text>
+<text x="1013" y="264" text-anchor="middle" font-size="18" fill="#162F47" font-weight="600">1</text>
+<rect x="176" y="280" width="346.85" height="20" rx="3" fill="#AF511A"/>
+<text x="535" y="296" text-anchor="start" font-size="18" fill="#AF511A" font-weight="700">13,34 с</text>
+<text x="926" y="296" text-anchor="middle" font-size="18" fill="#162F47" font-weight="600">3</text>
+<text x="1013" y="296" text-anchor="middle" font-size="18" fill="#162F47" font-weight="600">1</text>
+<path d="M32 321 L1048 321" stroke="#DAE3EA" />
+<text x="66" y="376" text-anchor="middle" font-size="26" fill="#162F47" font-weight="700">4</text>
+<rect x="176" y="342" width="241.20" height="20" rx="3" fill="#18598E"/>
+<text x="429" y="358" text-anchor="start" font-size="18" fill="#18598E" font-weight="700">9,28 с</text>
+<text x="926" y="358" text-anchor="middle" font-size="18" fill="#162F47" font-weight="600">4</text>
+<text x="1013" y="358" text-anchor="middle" font-size="18" fill="#162F47" font-weight="600">1</text>
+<rect x="176" y="374" width="522.00" height="20" rx="3" fill="#AF511A"/>
+<text x="710" y="390" text-anchor="start" font-size="18" fill="#AD2839" font-weight="700">20,08 с</text>
+<text x="926" y="390" text-anchor="middle" font-size="18" fill="#162F47" font-weight="600">6</text>
+<text x="1013" y="390" text-anchor="middle" font-size="18" fill="#162F47" font-weight="600">2</text>
+<path d="M696 134 L696 411" stroke="#AD2839" stroke-width="2" stroke-dasharray="5 5"/>
+<rect x="24" y="436" width="1032.00" height="59" rx="7" fill="#EFF4F8"/>
+<text x="42" y="472" text-anchor="start" font-size="19" fill="#162F47" font-weight="700">Поток 1 запрос/с</text>
+<text x="246" y="472" text-anchor="start" font-size="17" fill="#465E71" font-weight="400">100 попыток с учётом очереди</text>
+<text x="543" y="472" text-anchor="start" font-size="19" fill="#162F47" font-weight="700">p95 8,00 с</text>
+<text x="711" y="472" text-anchor="start" font-size="17" fill="#162F47" font-weight="400">Свыше 20 с  0</text>
+<text x="923" y="472" text-anchor="start" font-size="17" fill="#162F47" font-weight="400">Ошибок  0</text>
+</g>
+</svg>

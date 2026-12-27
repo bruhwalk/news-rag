@@ -23,12 +23,13 @@ def fixture(available="2026-01-01T00:00:00.000000+00:00"):
     db.row_factory = sqlite3.Row
     db.execute("""CREATE TABLE documents (
         version_id TEXT, id TEXT, url TEXT, corpus TEXT, published_at TEXT,
-        observed_at TEXT, available_at TEXT, searchable INTEGER, deleted INTEGER)""")
+        observed_at TEXT, available_at TEXT, searchable INTEGER,
+        deleted INTEGER, edited_at TEXT)""")
     db.execute(
         "CREATE TABLE chunks (version_id TEXT,chunk_id INTEGER,start INTEGER,end INTEGER,text TEXT)"
     )
     db.execute(
-        "INSERT INTO documents VALUES (?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO documents VALUES (?,?,?,?,?,?,?,?,?,NULL)",
         (
             "v1",
             "doc1",
@@ -139,7 +140,7 @@ class DateRevalidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "empty corpus"):
             rev.future_release_check(db, INFO, q, g, documents, chunks)
         db.execute(
-            "INSERT INTO documents VALUES ('past','past','https://example.org/past','telegram','2025-01-01T00:00:00+00:00','2026-11-01T00:00:00+00:00','2025-01-01T00:00:00+00:00',1,0)"
+            "INSERT INTO documents VALUES ('past','past','https://example.org/past','telegram','2025-01-01T00:00:00+00:00','2026-11-01T00:00:00+00:00','2025-01-01T00:00:00+00:00',1,0,NULL)"
         )
         rows = rev.future_release_check(db, INFO, q, g, documents, chunks)
         self.assertFalse(rows[0]["sql_visible"])
@@ -148,10 +149,19 @@ class DateRevalidationTests(unittest.TestCase):
             rev.future_release_check(db, INFO, q, g, documents, chunks)
         db.close()
 
+    def test_first_text_cannot_supply_a_fact_before_its_known_edit(self):
+        db, q, _ = fixture()
+        self.addCleanup(db.close)
+        db.execute("UPDATE documents SET edited_at='2026-09-10T12:00:00.000000+00:00'")
+        q["as_of"] = "2026-09-10T11:59:59+00:00"
+        self.assertEqual(rev.allowed(db, INFO, q, version_id="v1"), 0)
+        q["as_of"] = "2026-09-10T12:00:00+00:00"
+        self.assertEqual(rev.allowed(db, INFO, q, version_id="v1"), 1)
+
     def test_sql_guard_uses_latest_available_version(self):
         db, q, g = fixture()
         db.execute(
-            "INSERT INTO documents VALUES ('v2','doc1','https://example.org/1','telegram','2026-01-01T00:00:00+00:00','2026-11-02T00:00:00+00:00','2026-11-02T00:00:00+00:00',1,0)"
+            "INSERT INTO documents VALUES ('v2','doc1','https://example.org/1','telegram','2026-01-01T00:00:00+00:00','2026-11-02T00:00:00+00:00','2026-11-02T00:00:00+00:00',1,0,NULL)"
         )
         q["as_of"] = "2026-11-01T12:00:00+00:00"
         self.assertEqual(rev.allowed(db, INFO, q, version_id="v1"), 1)

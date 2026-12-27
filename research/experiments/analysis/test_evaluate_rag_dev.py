@@ -137,6 +137,25 @@ class ScorecardTests(unittest.TestCase):
         self.assertIsNone(card["answer_fact_completeness"])
         self.assertIsNone(evaluate.summarize([card])["claims"]["supported_rate"])
 
+    def test_claim_can_reference_all_twelve_distinct_context_entries(self):
+        record = self.record()
+        response = record["response"]
+        context = record["trace"]["generator_input"]["payload"]["evidence"]
+        ids = response["claims"][0]["evidence_ids"]
+        for i in range(2, 13):
+            self.add_source(f"v{i}", f"doc{i}", i, self.text)
+            source, issues = self.sources.get(f"c{i}", self.row["as_of"])
+            self.assertFalse(issues)
+            response["sources"].append({k: source[k] for k in response["sources"][0]})
+            context.append({k: source[k] for k in context[0]})
+            ids.append(f"c{i}")
+        card = evaluate.evaluate_record(self.row, record, self.sources)
+        self.assertTrue(card["deterministic"]["pass"])
+        self.assertEqual(len(card["cited_excerpts"]), 12)
+        context.pop()
+        card = evaluate.evaluate_record(self.row, record, self.sources)
+        self.assertFalse(card["deterministic"]["pass"])
+
     def test_unknown_citation_and_changed_url_cannot_be_reviewed_into_a_pass(self):
         record = self.record()
         record["response"]["claims"][0]["evidence_ids"] = ["c999"]
@@ -171,6 +190,46 @@ class ScorecardTests(unittest.TestCase):
         record = self.record()
         card = evaluate.evaluate_record(self.row, record, self.sources, self.reviewed(record))
         self.assertTrue(card["acceptable"])
+
+    def test_raw_edit_time_limits_both_original_and_corrected_v2_snapshots(self):
+        info = {
+            "id": "snapshot",
+            "format": 2,
+            "availability_policy": "first-version-by-publication-v2",
+        }
+        edited = "2026-07-07T16:18:11.000000+00:00"
+        self.db.execute("UPDATE documents SET edited_at=?, available_at=published_at", (edited,))
+        for guarded in (False, True):
+            with self.subTest(guarded=guarded):
+                if guarded:
+                    info["edited_at_guard"] = 1
+                    self.db.execute("UPDATE documents SET available_at=edited_at")
+                self.db.execute("UPDATE snapshot SET metadata=?", (json.dumps(info),))
+                sources = evaluate.Sources(self.db, "snapshot")
+                _, issues = sources.get("c1", "2026-07-07T18:00:00+03:00")
+                self.assertEqual(issues, ["future_source"])
+                self.assertEqual(sources.get("c1", edited)[1], [])
+
+    def test_frozen_revision_uses_observation_and_rejects_unsafe_legacy_builds(self):
+        info = {
+            "id": "snapshot",
+            "format": 2,
+            "availability_policy": "first-version-by-publication-v2",
+            "build_as_of": self.row["as_of"],
+            "corpora": {"telegram": {"updates": ["delta"], "counts": {}}},
+        }
+        self.db.execute("UPDATE snapshot SET metadata=?", (json.dumps(info),))
+        with self.assertRaisesRegex(ValueError, "Rebuild"):
+            evaluate.Sources(self.db, "snapshot")
+        info["edited_at_guard"] = 1
+        self.db.execute("UPDATE snapshot SET metadata=?", (json.dumps(info),))
+        self.db.execute("UPDATE documents SET edited_at='2026-11-08T18:00:00.000000+00:00'")
+        sources = evaluate.Sources(self.db, "snapshot")
+        self.assertEqual(sources.get("c1", self.row["as_of"])[1], [])
+        self.db.execute("UPDATE documents SET available_at='2026-11-08T19:00:00.000000+00:00'")
+        self.assertEqual(
+            sources.get("c1", self.row["as_of"])[1], ["source_availability_contract_mismatch"]
+        )
 
     def test_superseded_version_respects_utc_cutoff(self):
         self.add_source(

@@ -1,0 +1,62 @@
+{
+  "started_at": "2026-12-13T17:20:20.915689+00:00",
+  "questions_sha256": "3127b3b9b2ac55e05e8039ab606fe0e40e8d0169d9a52b2630d8360eae081caf",
+  "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac",
+  "httpx_timeout_s": 45,
+  "method": "Closed loop, no retries. Nearest-rank latency on all attempts, including errors and server queue. Warm-up excluded.",
+  "warmup": {
+    "i": 1,
+    "seconds": 9.681538291973993,
+    "http": 200,
+    "request_id": "e9b6363217944b2aaa4575d31d9986c7",
+    "generation_attempted": true,
+    "status": "answered",
+    "snapshot_id": "4a5134b0c9c24015aa3d3ff3912691ac"
+  },
+  "runs": [
+    {
+      "clients": 4,
+      "started_at": "2026-12-13T17:20:20.915713+00:00",
+      "n": 20,
+      "seconds": 130.89517012500437,
+      "rps": 0.152794025791021,
+      "p50_s": 25.884477249986958,
+      "p95_s": 30.009362792014144,
+      "max_s": 30.00970562500879,
+      "over_20s": 15,
+      "errors": 9,
+      "timeouts": 9,
+      "status_counts": {
+        "http_504": 9,
+        "answered": 10,
+        "insufficient_evidence": 1
+      },
+      "generation_attempts": 20,
+      "generation_unknown": 0,
+      "generated_responses": 11,
+      "valid": true,
+      "samples": [
+        {"i":1,"seconds":30.009362792014144,"http":504,"request_id":"afaad96abc904cce8e522a2d93d8cbd7","generation_attempted":true,"status":"http_504"},
+        {"i":2,"seconds":30.00970562500879,"http":504,"request_id":"3b3bd060e49848cfa6ea77262ea09474","generation_attempted":true,"status":"http_504"},
+        {"i":3,"seconds":30.00934408296598,"http":504,"request_id":"270be04f51004c9c8b35f68dcc8be9d3","generation_attempted":true,"status":"http_504"},
+        {"i":4,"seconds":30.008077791018877,"http":504,"request_id":"9167b72b2aca4dbbaa7f39e25f9e1356","generation_attempted":true,"status":"http_504"},
+        {"i":5,"seconds":30.00600262498483,"http":504,"request_id":"3c3c1a20dfbd434fb8cfc1c8ed752040","generation_attempted":true,"status":"http_504"},
+        {"i":6,"seconds":30.00515408400679,"http":504,"request_id":"bdbe07b38987417ba3ab85af480d407d","generation_attempted":true,"status":"http_504"},
+        {"i":7,"seconds":26.043974915985018,"http":200,"request_id":"137bc047b3f144c3bcb4357af616e438","generation_attempted":true,"status":"answered","snapshot_id":"4a5134b0c9c24015aa3d3ff3912691ac"},
+        {"i":8,"seconds":30.004843332979362,"http":504,"request_id":"aba612926eac47409716ed02a5e8dc93","generation_attempted":true,"status":"http_504"},
+        {"i":9,"seconds":25.69255533296382,"http":200,"request_id":"03e2c51a796f4c278d2fbb5c7baa36dd","generation_attempted":true,"status":"insufficient_evidence","snapshot_id":"4a5134b0c9c24015aa3d3ff3912691ac"},
+        {"i":10,"seconds":25.884477249986958,"http":200,"request_id":"7b2332b02ded478c9dee1bcdc8dab29c","generation_attempted":true,"status":"answered","snapshot_id":"4a5134b0c9c24015aa3d3ff3912691ac"},
+        {"i":11,"seconds":30.00455904204864,"http":504,"request_id":"55f7b5a10b7f4b7a8dc897fb9eb675ed","generation_attempted":true,"status":"http_504"},
+        {"i":12,"seconds":30.00411500001792,"http":504,"request_id":"798b65b3d44e421093cb7047f8567ce2","generation_attempted":true,"status":"http_504"},
+        {"i":13,"seconds":17.105260125012137,"http":200,"request_id":"ea2ff7ecf9a24d30a2722322409cf8b8","generation_attempted":true,"status":"answered","snapshot_id":"4a5134b0c9c24015aa3d3ff3912691ac"},
+        {"i":14,"seconds":14.991304541006684,"http":200,"request_id":"319cbb55975e481897dc45c4ced9bab2","generation_attempted":true,"status":"answered","snapshot_id":"4a5134b0c9c24015aa3d3ff3912691ac"},
+        {"i":15,"seconds":23.001052124949638,"http":200,"request_id":"c46531bae658419a9e86360748828156","generation_attempted":true,"status":"answered","snapshot_id":"4a5134b0c9c24015aa3d3ff3912691ac"},
+        {"i":16,"seconds":18.6041325830156,"http":200,"request_id":"849e091b1bcd4d40a020f9920634e0d5","generation_attempted":true,"status":"answered","snapshot_id":"4a5134b0c9c24015aa3d3ff3912691ac"},
+        {"i":17,"seconds":19.965398625005037,"http":200,"request_id":"6f3fe7ad105843b38a0a1638a170258a","generation_attempted":true,"status":"answered","snapshot_id":"4a5134b0c9c24015aa3d3ff3912691ac"},
+        {"i":18,"seconds":23.319580667011905,"http":200,"request_id":"d63ae881fdd54e27bdf5863b8d66d6dd","generation_attempted":true,"status":"answered","snapshot_id":"4a5134b0c9c24015aa3d3ff3912691ac"},
+        {"i":19,"seconds":21.73284179100301,"http":200,"request_id":"a4d75c2960b7470095e356456479318b","generation_attempted":true,"status":"answered","snapshot_id":"4a5134b0c9c24015aa3d3ff3912691ac"},
+        {"i":20,"seconds":17.874496750009712,"http":200,"request_id":"16c6606b421b46f3ab5d3cdf5febbcaa","generation_attempted":true,"status":"answered","snapshot_id":"4a5134b0c9c24015aa3d3ff3912691ac"}
+      ]
+    }
+  ]
+}

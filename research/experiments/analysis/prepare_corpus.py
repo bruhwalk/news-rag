@@ -82,11 +82,13 @@ def verify_inputs(app, db, info):
                 edited = retrieval.utc_timestamp(doc.get("metadata", {}).get("edited_at"))
                 if indexed["published_at"] != published or indexed["edited_at"] != edited:
                     raise ValueError(f"Publication/edit timestamp mismatch: {doc['id']}")
-                available = (
-                    published
-                    if published and indexed["searchable"]
-                    else max(filter(None, (observed, published, edited)))
-                )
+                if published and indexed["searchable"]:
+                    # Historical v2 manifests predate the first-edit lower bound.
+                    available = published
+                    if edited and info.get("edited_at_guard") == 1:
+                        available = max(available, edited)
+                else:
+                    available = max(filter(None, (observed, published, edited)))
                 if indexed["available_at"] != available:
                     raise ValueError(f"Invalid availability: {doc['id']}")
                 counts["unknown_published_at"] += published is None

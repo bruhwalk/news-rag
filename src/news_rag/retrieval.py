@@ -8,7 +8,7 @@ from collections import Counter
 from contextlib import closing
 from datetime import UTC, date, datetime, time, timedelta, timezone
 from functools import lru_cache
-from itertools import pairwise
+from itertools import batched, pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -18,6 +18,9 @@ INDEX = Path("data/index/news-mvp.sqlite3")
 TELEGRAM = Path("data/processed/telegram/news.jsonl")
 TRADE = Path("data/processed/trade_news/news.jsonl")
 WEB_CHUNK_CHARS = 1400
+DENSE_BLOCK = 512
+# Keep unlinked versions in history, but never let them occupy evidence slots.
+CITABLE_URL = "(d.url GLOB 'https://[^ /?#]*' OR d.url GLOB 'http://[^ /?#]*')"
 E5_MAX_TOKENS = 512
 E5_PASSAGE_PREFIX = "passage: "
 
@@ -38,6 +41,7 @@ TRADE_TEMPLATES = {
     "89c48fc28637e04a38d310ebced454cb60f8e4aeb7eceb6d0b932547b7c80a65",
     "8cbffa9dd1eceacf213b2a09063b47b31f242ff7a9f1ddd6b9d48f46deb8148e",
 }
+EMBEDDING_DIMENSIONS = {"bge-m3": 1024, "e5-small": 384, "e5-base": 768}
 EMBEDDERS = {
     "bge-m3": (
         "BAAI/bge-m3",
@@ -191,7 +195,7 @@ def publication_timestamp(doc, corpus):
     return utc_timestamp(datetime.combine(day, time.max, timezone(timedelta(hours=3))))
 
 
-def stage_documents(db, corpus, path):
+def stage_documents(db, corpus, path, reported=False):
     counts = Counter()
     digest = hashlib.sha256()
     with path.open("rb") as incoming:
@@ -208,10 +212,14 @@ def stage_documents(db, corpus, path):
             available = max(filter(None, (observed, published, edited))) if observed else None
             if deleted and not observed:
                 raise ValueError(f"У отметки об удалении нет observed_at: {doc['id']}")
+            if deleted:
+                available = observed
             state = "deleted" if deleted else hashlib.sha256(text.encode()).hexdigest()
             excluded = None
             if not text.strip():
                 excluded = "empty"
+            elif corpus == "telegram" and re.fullmatch(r"\s*@[a-zA-Z][a-zA-Z0-9_]*\s*", text):
+                excluded = "username_only"
             elif corpus == "trade":
                 if doc["language"] != "ru":
                     excluded = "other_language"
@@ -224,7 +232,8 @@ def stage_documents(db, corpus, path):
 
             forwarded = utc_timestamp((metadata.get("forwarded_from") or {}).get("published_at"))
             result = db.execute(
-                "INSERT OR IGNORE INTO incoming VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT OR IGNORE INTO incoming "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     doc["id"],
                     corpus,
@@ -240,6 +249,7 @@ def stage_documents(db, corpus, path):
                     searchable,
                     metadata.get("channel_username"),
                     text,
+                    reported,
                 ),
             )
             if not result.rowcount:
@@ -253,15 +263,21 @@ def stage_documents(db, corpus, path):
     return {"sha256": digest.hexdigest(), "counts": dict(counts)}
 
 
-def index_corpus(db, corpus, files, cutoff, tokenizers=()):
+def index_corpus(db, corpus, files, cutoff, tokenizers=(), reports=()):
     first = db.execute("SELECT COALESCE(MAX(chunk_id), 0) + 1 FROM chunks").fetchone()[0]
     db.execute("DELETE FROM incoming")
-    inputs = [stage_documents(db, corpus, path) for path in files]
+    inputs = []
+    for position, path in enumerate(files):
+        report = path.with_suffix(".sources.json")
+        reported = report.resolve() in reports
+        if corpus == "telegram" and position > 0 and not reported and report.is_file():
+            raise ValueError(f"Для {path.name} укажите парный отчёт --source-update {report}")
+        inputs.append(stage_documents(db, corpus, path, reported))
     counts = Counter()
     for item in inputs:
         counts.update(item["counts"])
-    # The first archived text is assumed unchanged since publication.
-    # Later observed revisions and deletions keep their own availability.
+    # Only the initial archived text can predate our first observation.
+    # Its last recorded edit still sets a lower bound on availability.
     db.execute("""
         WITH first_versions AS (
             SELECT rowid, ROW_NUMBER() OVER (
@@ -269,7 +285,8 @@ def index_corpus(db, corpus, files, cutoff, tokenizers=()):
             ) AS position
             FROM incoming
         )
-        UPDATE incoming SET available_at = published_at
+        UPDATE incoming SET available_at =
+            CASE WHEN edited_at > published_at THEN edited_at ELSE published_at END
         WHERE searchable = 1 AND published_at IS NOT NULL
           AND rowid IN (SELECT rowid FROM first_versions WHERE position = 1)
     """)
@@ -279,10 +296,12 @@ def index_corpus(db, corpus, files, cutoff, tokenizers=()):
         ).rowcount
         if skipped:
             counts["after_cutoff_or_unknown"] += skipped
+    # A paired export's upper bound tracks source freshness. Per-message retrieval
+    # time still determines when a change to the text was actually observed.
     db.execute("""
         INSERT INTO observations
         SELECT corpus, observed_at, available_at, source
-        FROM incoming WHERE observed_at IS NOT NULL
+        FROM incoming WHERE observed_at IS NOT NULL AND NOT reported
     """)
     rows = db.execute(
         """
@@ -402,6 +421,7 @@ def build_index(
                     published_at TEXT, observed_at TEXT, edited_at TEXT, forwarded_at TEXT,
                     available_at TEXT, state TEXT NOT NULL, deleted INTEGER NOT NULL,
                     searchable INTEGER NOT NULL, channel TEXT, text TEXT NOT NULL,
+                    reported INTEGER NOT NULL,
                     UNIQUE(id, observed_at)
                 );
                 CREATE UNIQUE INDEX unknown_observation ON incoming(id)
@@ -427,11 +447,15 @@ def build_index(
                 );
                 CREATE TABLE snapshot (metadata TEXT NOT NULL);
             """)
+            source_updates = tuple(source_updates)
+            reports = {path.resolve() for path in source_updates}
             corpora = {
                 "telegram": index_corpus(
-                    db, "telegram", (telegram, *telegram_updates), cutoff, tokenizers
+                    db, "telegram", (telegram, *telegram_updates), cutoff, tokenizers, reports
                 ),
-                "trade": index_corpus(db, "trade", (trade, *trade_updates), cutoff, tokenizers),
+                "trade": index_corpus(
+                    db, "trade", (trade, *trade_updates), cutoff, tokenizers, reports
+                ),
             }
             source_reports = []
             for report in source_updates:
@@ -456,6 +480,7 @@ def build_index(
                 "format": 2,
                 "build_as_of": cutoff,
                 "availability_policy": AVAILABILITY_POLICY,
+                "edited_at_guard": 1,
                 "source_freshness": 1,
                 "source_reports": source_reports,
                 "web_chunk_chars": WEB_CHUNK_CHARS,
@@ -469,14 +494,32 @@ def build_index(
     return info
 
 
-def open_index(index):
-    db = sqlite3.connect(index.resolve().as_uri() + "?mode=ro", uri=True)
+def open_index(index, *, shared=False):
+    db = sqlite3.connect(
+        index.resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=not shared
+    )
     db.row_factory = sqlite3.Row
+    # The index is immutable for the lifetime of a request.
+    db.execute("PRAGMA temp_store=MEMORY")
+    db.execute("PRAGMA mmap_size=1073741824")
     return db
 
 
 def snapshot(db):
     return json.loads(db.execute("SELECT metadata FROM snapshot").fetchone()[0])
+
+
+def needs_frozen_rebuild(info):
+    if not info.get("build_as_of") or info.get("edited_at_guard") == 1:
+        return False
+    # Old builds could discard a deletion observed by the cutoff if it inherited
+    # a later edit. Missing versions cannot be recovered by a read-time filter.
+    return not info.get("corpora") or any(
+        item.get("updates") != []
+        or "counts" not in item
+        or item["counts"].get("after_cutoff_or_unknown")
+        for item in info["corpora"].values()
+    )
 
 
 def time_filter(
@@ -492,16 +535,28 @@ def time_filter(
         raise ValueError(
             "Пересоберите индекс с временной политикой first-version-by-publication-v2."
         )
+    if needs_frozen_rebuild(info):
+        raise ValueError("Пересоберите замороженный индекс для учёта удалений.")
     conditions = []
     params = []
     build_cutoff = info["build_as_of"]
     if build_cutoff and cutoff and cutoff < build_cutoff:
         raise ValueError("Срез построен на более позднюю дату. Соберите индекс на нужный as_of.")
+    # Older frozen v2 snapshots could retain a first text edited after the freeze.
+    cutoff = build_cutoff or cutoff
     conditions.append("d.searchable = 1 AND d.available_at IS NOT NULL")
+    newer = ""
     if cutoff:
-        conditions.append("d.available_at <= ?")
-        params.append(cutoff)
-    newer = "AND newer.available_at <= ?" if cutoff else ""
+        conditions.append("d.available_at <= ? AND (d.edited_at IS NULL OR d.edited_at <= ?)")
+        # A future edit must neither appear itself nor hide the preceding text.
+        # Deletion takes effect at observation regardless of inherited edit metadata.
+        newer = """
+            AND newer.observed_at <= ?
+            AND (newer.deleted = 1 OR (
+                newer.available_at <= ? AND (newer.edited_at IS NULL OR newer.edited_at <= ?)
+            ))
+        """
+        params.extend([cutoff] * 5)
     conditions.append(f"""
         NOT EXISTS (
             SELECT 1 FROM documents newer
@@ -510,8 +565,6 @@ def time_filter(
               {newer}
         )
     """)
-    if cutoff:
-        params.append(cutoff)
 
     for value, clause in (
         (corpus, "d.corpus = ?"),
@@ -530,37 +583,19 @@ def time_filter(
     return " AND ".join(conditions) or "1", params
 
 
+def corpus_coverage(corpora, sources):
+    """Reuse the source watermarks already computed for this cutoff."""
+    result = {name: {"observed_at": None, "published_at": None} for name in corpora}
+    for source in sources.values():
+        marks = result[source["corpus"]]
+        for field in marks:
+            if source[field] and source[field] > (marks[field] or ""):
+                marks[field] = source[field]
+    return result
+
+
 def coverage(db, as_of):
-    info = snapshot(db)
-    predicate, params = time_filter(info, as_of, None, None, None)
-    published = dict(
-        db.execute(
-            f"""
-        SELECT d.corpus, MAX(d.published_at) FROM documents d
-        WHERE {predicate} GROUP BY d.corpus
-    """,
-            params,
-        )
-    )
-    cutoff = utc_timestamp(as_of)
-    if info["format"] == 2:
-        observed = dict(
-            db.execute(
-                """
-            SELECT corpus, MAX(observed_at) FROM observations
-            WHERE ? IS NULL OR observed_at <= ? GROUP BY corpus
-        """,
-                (cutoff, cutoff),
-            )
-        )
-    else:
-        observed = dict(
-            db.execute("SELECT corpus, MAX(observed_at) FROM documents GROUP BY corpus")
-        )
-    return {
-        corpus: {"observed_at": observed.get(corpus), "published_at": published.get(corpus)}
-        for corpus in info["corpora"]
-    }
+    return corpus_coverage(snapshot(db)["corpora"], source_coverage(db, as_of))
 
 
 def joins(info):
@@ -573,7 +608,7 @@ def source_coverage(db, as_of):
     info = snapshot(db)
     if info.get("source_freshness") != 1:
         raise ValueError("Пересоберите индекс с поддержкой свежести по источникам.")
-    cutoff = utc_timestamp(as_of)
+    cutoff = info["build_as_of"] or utc_timestamp(as_of)
     predicate, params = time_filter(info, as_of, None, None, None)
     published = dict(
         db.execute(
@@ -587,26 +622,24 @@ def source_coverage(db, as_of):
         SELECT source, corpus, MAX(CASE WHEN ? IS NULL OR observed_at <= ?
                                       THEN observed_at END) AS observed_at
         FROM observations GROUP BY source, corpus
+        UNION ALL
+        SELECT DISTINCT source, corpus, NULL FROM documents
         """,
         (cutoff, cutoff),
     )
-    result = {
-        row["source"]: {
-            "corpus": row["corpus"],
-            "observed_at": row["observed_at"],
-            "published_at": published.get(row["source"]),
-        }
-        for row in rows
-    }
-    for row in db.execute("SELECT DISTINCT source, corpus FROM documents"):
-        result.setdefault(
-            row["source"],
-            {
-                "corpus": row["corpus"],
-                "observed_at": None,
-                "published_at": published.get(row["source"]),
-            },
+    result = {}
+    for row in rows:
+        key = row["source"]
+        marks = result.setdefault(
+            key,
+            {"corpus": row["corpus"], "observed_at": None, "published_at": published.get(key)},
         )
+        if marks["corpus"] != row["corpus"]:
+            raise sqlite3.IntegrityError(
+                "Один идентификатор источника встречается в разных корпусах."
+            )
+        if row["observed_at"] is not None:
+            marks["observed_at"] = row["observed_at"]
     return result
 
 
@@ -641,7 +674,7 @@ def eligible_hits(
             SELECT c.chunk_id, d.id, {version}, c.start, c.end, c.text,
                    d.corpus, d.url, d.source, d.published_at, d.observed_at, d.edited_at
             FROM {joins(info)}
-            WHERE c.chunk_id IN ({slots}) AND {predicate}
+            WHERE c.chunk_id IN ({slots}) AND {predicate} AND {CITABLE_URL}
         """,
             (*ids, *params),
         )
@@ -723,7 +756,7 @@ def load_encoder(spec, device):
 
 
 @lru_cache(maxsize=2)
-def cached_encoder(name, revision, device):
+def cached_encoder(name, revision, device, fp16=False):
     from sentence_transformers import SentenceTransformer
 
     # The official pinned BGE-M3 snapshot publishes only pytorch_model.bin.
@@ -738,12 +771,36 @@ def cached_encoder(name, revision, device):
         "model_kwargs": model_kwargs,
     }
     try:
-        return SentenceTransformer(name, local_files_only=True, **options)
+        model = SentenceTransformer(name, local_files_only=True, **options)
     except OSError:
-        return SentenceTransformer(name, **options)
+        model = SentenceTransformer(name, **options)
+    return model.half() if fp16 else model
 
 
-def build_vectors(index, embedder, batch_size, device):
+def chunk_key(row):
+    # Preserve each duplicate's own vector, even with batch-dependent FP16 rounding.
+    return row["version_id"], row["start"], hashlib.sha256(row["text"].encode()).digest()
+
+
+def previous_vectors(index, embedder):
+    """Chunk IDs can move after ingestion. Reuse only identical versioned inputs."""
+    with closing(open_index(index)) as db:
+        info = snapshot(db)
+        path, values = vector_artifacts(index, info, embedder)
+        meta = json.loads((path / "metadata.json").read_text())
+        matrix = path / "vectors.npy"
+        if digest := meta.get("vectors_sha256"):
+            with matrix.open("rb") as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+                    raise ValueError("Повреждена предыдущая матрица эмбеддингов.")
+        offsets = {
+            chunk_key(row): row["chunk_id"] - 1
+            for row in db.execute("SELECT chunk_id, version_id, start, text FROM chunks")
+        }
+    return offsets, values, meta.get("compute_precision", "float32")
+
+
+def build_vectors(index, embedder, batch_size, device, *, previous=None):
     import numpy as np
 
     path = vector_path(index, embedder)
@@ -752,21 +809,46 @@ def build_vectors(index, embedder, batch_size, device):
     spec = model_spec(embedder)
     with closing(open_index(index)) as db, TemporaryDirectory(dir=path.parent) as work:
         info = snapshot(db)
-        model = load_encoder(spec, device)
+        offsets, old, precision = {}, None, "float32"
+        if previous is not None:
+            offsets, old, precision = previous_vectors(previous, embedder)
+        if precision not in {"float32", "float16"}:
+            raise ValueError("Неизвестная точность предыдущего энкодера.")
+        model = (
+            cached_encoder(spec["model"], spec["revision"], device, fp16=True)
+            if precision == "float16"
+            else load_encoder(spec, device)
+        )
+        dimension = model.get_embedding_dimension()
+        if old is not None and old.shape[1] != dimension:
+            raise ValueError("Размерность предыдущих векторов не совпадает с энкодером.")
         staged = Path(work) / "vectors"
         staged.mkdir()
         vectors = np.lib.format.open_memmap(
             staged / "vectors.npy",
             mode="w+",
             dtype="float32",
-            shape=(info["chunks"], model.get_embedding_dimension()),
+            shape=(info["chunks"], dimension),
         )
-        rows = db.execute("SELECT chunk_id, text FROM chunks ORDER BY chunk_id")
+
+        def pending(target):
+            # Group similar lengths to avoid padding a whole batch to one long article.
+            for row in db.execute("SELECT * FROM chunks ORDER BY length(text), chunk_id"):
+                offset = offsets.get(chunk_key(row)) if offsets else None
+                if offset is None:
+                    yield row
+                else:
+                    target[row["chunk_id"] - 1] = old[offset]
+
         limit = model.max_seq_length
         if embedder.startswith("e5-"):
             limit = min(limit, info.get("e5_max_tokens", limit))
-        truncated = written = 0
-        while batch := rows.fetchmany(batch_size):
+        written = 0
+        # Reuse a bounded set of MPS graph shapes when indexing variable-length texts.
+        padding = (
+            {"text": {"pad_to_multiple_of": 32}} if str(model.device).startswith("mps") else {}
+        )
+        for batch in batched(pending(vectors), batch_size):
             texts = [spec["passage_prefix"] + row["text"] for row in batch]
             lengths = model.tokenizer(texts, truncation=False, return_length=True, verbose=False)[
                 "length"
@@ -780,35 +862,66 @@ def build_vectors(index, embedder, batch_size, device):
                 raise ValueError(
                     f"Фрагмент {oversized[0]} превышает лимит {limit} токенов {embedder}."
                 )
-            truncated += len(oversized)
-            vectors[written : written + len(batch)] = model.encode(
+            values = model.encode(
                 texts,
                 prompt="",
                 batch_size=batch_size,
-                normalize_embeddings=True,
+                normalize_embeddings=False,
                 show_progress_bar=False,
+                processing_kwargs=padding,
+            ).astype(np.float32, copy=False)
+            if values.shape != (len(batch), dimension):
+                raise ValueError("Энкодер вернул неожиданную форму матрицы.")
+            vectors[[r["chunk_id"] - 1 for r in batch]] = values / np.linalg.norm(
+                values, axis=1, keepdims=True
             )
             written += len(batch)
             if written % (batch_size * 100) == 0:
                 print(f"Эмбеддинги: {written}/{info['chunks']}", flush=True)
+        if not np.allclose(np.einsum("ij,ij->i", vectors, vectors), 1.0, atol=1e-5):
+            raise ValueError("Получены невалидные или ненормированные эмбеддинги.")
         vectors.flush()
         del vectors
-        manifest = dict(spec, index_id=info["id"], chunks=written, truncated=truncated)
+        with (staged / "vectors.npy").open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        manifest = dict(
+            spec,
+            index_id=info["id"],
+            chunks=info["chunks"],
+            truncated=0,
+            reused=info["chunks"] - written,
+            compute_precision=precision,
+            vectors_sha256=digest,
+        )
         (staged / "metadata.json").write_text(json.dumps(manifest), encoding="utf-8")
         staged.rename(path)
     return manifest
 
 
 def check_vectors(index, info, embedder):
+    return vector_artifacts(index, info, embedder)[0]
+
+
+def vector_artifacts(index, info, embedder):
+    """Validate metadata and the memory-mapped NPY header without scanning all vectors."""
     path = vector_path(index, embedder)
-    if not (path / "vectors.npy").is_file():
+    matrix = path / "vectors.npy"
+    if not matrix.is_file():
         raise FileNotFoundError(f"Сначала соберите векторы командой embed: {path}")
     metadata = path / "metadata.json"
     meta = cached_vector_metadata(metadata, file_signature(metadata))
     expected = dict(model_spec(embedder), index_id=info["id"], chunks=info["chunks"])
     if not isinstance(meta, dict) or any(meta.get(key) != value for key, value in expected.items()):
         raise ValueError(f"Векторы не соответствуют индексу или эмбеддеру: {path}")
-    return path
+    vectors = cached_vectors(
+        matrix, file_signature(matrix), info["id"], meta["model"], meta["revision"]
+    )
+    if (
+        vectors.shape != (info["chunks"], EMBEDDING_DIMENSIONS[embedder])
+        or vectors.dtype != "float32"
+    ):
+        raise ValueError(f"Неверный размер матрицы эмбеддингов или тип данных: {path}")
+    return path, vectors
 
 
 def file_signature(path):
@@ -826,26 +939,38 @@ def cached_vector_metadata(path, signature):
 def cached_vectors(path, signature, index_id, model, revision):
     import numpy as np
 
-    return np.load(path, mmap_mode="r", allow_pickle=False)
+    try:
+        return np.lib.format.open_memmap(path, mode="r")
+    except (EOFError, TypeError, ValueError, OverflowError) as error:
+        raise ValueError(f"Невозможно прочитать матрицу эмбеддингов: {path}") from error
 
 
 def dense(index, info, question, top, eligible, first, last, embedder, device):
     import numpy as np
 
-    path = check_vectors(index, info, embedder)
+    path, vectors = vector_artifacts(index, info, embedder)
     spec = model_spec(embedder)
-    matrix = path / "vectors.npy"
-    vectors = cached_vectors(
-        matrix, file_signature(matrix), info["id"], spec["model"], spec["revision"]
-    )
     model = load_encoder(spec, device)
     if vectors.shape != (info["chunks"], model.get_embedding_dimension()):
         raise ValueError(f"Неверный размер матрицы эмбеддингов: {path}")
     query = model.encode([spec["query_prefix"] + question], prompt="", normalize_embeddings=True)[0]
     scores = vectors[first - 1 : last] @ query
-    offsets = np.fromiter((chunk_id - first for chunk_id in eligible), dtype=np.intp)
-    order = offsets[np.argsort(-scores[offsets], kind="stable")[:top]]
-    return {int(i) + first: float(scores[i]) for i in order}
+    if not callable(eligible):
+        offsets = np.array(sorted(eligible), dtype=np.intp) - first
+        order = offsets[np.argsort(-scores[offsets], kind="stable")[:top]]
+        return {int(i) + first: float(scores[i]) for i in order}
+    # Apply the same SQL predicate to successive blocks until we have top eligible hits.
+    order = np.argsort(-scores, kind="stable") + first
+    ranking = {}
+    for start in range(0, len(order), DENSE_BLOCK):
+        ids = order[start : start + DENSE_BLOCK].tolist()
+        visible = eligible(ids)
+        for key in ids:
+            if key in visible:
+                ranking[key] = float(scores[key - first])
+                if len(ranking) == top:
+                    return ranking
+    return ranking
 
 
 def search(
@@ -870,22 +995,38 @@ def search(
     predicate, params = time_filter(
         info, as_of, publication_from, publication_to, corpus, forwarded_from, sources
     )
+    predicate = f"{predicate} AND {CITABLE_URL}"
     if mode == "bm25":
         ranking = bm25(db, question, top, info, predicate, params)
     else:
         if index is None or mode not in {"dense", "hybrid"}:
             raise ValueError("Для Dense и Hybrid нужны --index и корректный режим.")
         first, last = info["corpora"][corpus]["range"] if corpus else (1, info["chunks"])
-        eligible = [
+        # Fetch a small slice once. A narrow time window may have only a few
+        # eligible chunks and would otherwise require hundreds of index probes.
+        sample = {
             row[0]
             for row in db.execute(
-                f"SELECT c.chunk_id FROM {joins(info)} WHERE {predicate} ORDER BY c.chunk_id",
-                params,
+                f"SELECT c.chunk_id FROM {joins(info)} WHERE {predicate} LIMIT ?",
+                (*params, DENSE_BLOCK + 1),
             )
-        ]
-        if not eligible:
+        }
+        if not sample:
             return []
+
+        def visible(ids):
+            slots = ",".join("?" for _ in ids)
+            return {
+                row[0]
+                for row in db.execute(
+                    f"SELECT c.chunk_id FROM {joins(info)} "
+                    f"WHERE c.chunk_id IN ({slots}) AND {predicate}",
+                    (*ids, *params),
+                )
+            }
+
         candidates = max(50, top) if mode == "hybrid" else top
+        eligible = sample if len(sample) <= DENSE_BLOCK else visible
         semantic = dense(index, info, question, candidates, eligible, first, last, embedder, device)
         ranking = (
             rrf(bm25(db, question, candidates, info, predicate, params), semantic)

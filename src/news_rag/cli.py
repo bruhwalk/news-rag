@@ -118,9 +118,8 @@ def ask_main():
             }
         )
         request = Ask(question=args.question, as_of=args.as_of, period=period)
-        rag = RAG.from_env()
+        rag = RAG.from_env(mode=args.mode)
         rag.index = args.index or rag.index
-        rag.mode = args.mode or rag.mode
         rag.embedder = args.embedder or rag.embedder
         if args.search_only:
             with closing(open_index(rag.index)) as db:

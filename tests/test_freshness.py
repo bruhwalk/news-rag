@@ -132,6 +132,56 @@ class FreshnessTests(unittest.TestCase):
         self.assertEqual(response["status"], "insufficient_evidence")
         self.assertEqual(generator.calls, 0)
 
+    def test_last_day_overrides_forecast_year_but_not_explicit_period(self):
+        index = self.build([post("tg:1", "Прогноз экспорта на 2027 год.", "2026-11-05T00:00:00Z")])
+        generator = Generator()
+        rag = RAG(index, generator=generator)
+        question = "Изменился ли за последние сутки прогноз на 2027 год по экспорту зерна?"
+        response = rag.ask(Ask(question=question))
+        self.assertEqual(response["freshness"]["mode"], "latest")
+        self.assertEqual(response["status"], "insufficient_evidence")
+        self.assertEqual(generator.calls, 0)
+
+        period = {"kind": "publication", "from": "2026-11-05T00:00:00Z", "to": CUTOFF}
+        archive = rag.ask(Ask(question=question, as_of=CUTOFF, period=period))
+        self.assertEqual(archive["freshness"]["mode"], "archive")
+        self.assertEqual(archive["status"], "answered")
+        historical = rag.ask(
+            Ask(question="Прогноз на 2027 год за сутки до заседания?", as_of=CUTOFF)
+        )
+        self.assertEqual(historical["freshness"]["mode"], "archive")
+
+    def test_last_day_filters_posts_and_forwarded_originals_relative_to_cutoff(self):
+        old = post("tg:1", "Экспорт никеля вырос.", CUTOFF)
+        forward = post("tg:2", "Экспорт никеля вырос.", CUTOFF)
+        forward["published_at"] = CUTOFF
+        forward["metadata"]["forwarded_from"] = {"published_at": old["published_at"]}
+        boundary = post("tg:3", "Экспорт никеля вырос.", CUTOFF)
+        boundary["published_at"] = "2026-11-08T12:00:00Z"
+        rag = RAG(self.build([old, forward, boundary]), generator=Generator())
+        for phrase in ("последние сутки", "последние 24 часа", "сутки", "24 часа"):
+            with self.subTest(phrase=phrase):
+                query = Ask(
+                    question=f"Прогноз на 2027 год по экспорту никеля за {phrase}?", as_of=CUTOFF
+                )
+                response, trace = rag.run(query)
+                self.assertEqual(response["freshness"]["window_days"], 1)
+                self.assertEqual(len(trace["candidates"]), 1)
+                self.assertEqual(response["sources"][0]["source"], "tg:3")
+        _, trace = rag.run(Ask(question="Последние новости об экспорте никеля?", as_of=CUTOFF))
+        self.assertEqual(len(trace["candidates"]), 3)
+
+    def test_metal_uses_bounded_bge_batches(self):
+        hits = [{"text": "a"}, {"text": "b"}]
+        with patch("news_rag.rag.cross_encoder") as factory:
+            model = factory.return_value
+            model.device = "mps:0"
+            model.predict.return_value = [0.2, 0.9]
+            self.assertEqual(rerank_bge("query", hits), hits[::-1])
+            options = model.predict.call_args.kwargs
+            self.assertEqual(options["batch_size"], 8)
+            self.assertEqual(options["processing_kwargs"]["text"]["pad_to_multiple_of"], 64)
+
     def test_local_model_variants_remain_available(self):
         self.assertEqual(model_spec("bge-m3")["query_prefix"], "")
         self.assertEqual(model_spec("e5-small")["query_prefix"], "query: ")
